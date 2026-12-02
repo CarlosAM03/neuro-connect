@@ -35,3 +35,21 @@ Este documento es un **registro factual operativo**; no implica despliegue listo
 - **Responsabilidad humana de aceptación:** confirmar destino Supabase, cualquier cambio respecto a PG18, introducir llaves, aprobar PR y smoke de demo Web.
 
 Fuente técnica externa para disponibilidad: https://github.com/supabase/postgres (README lista 15/17/OrioleDB17); https://supabase.com/docs/guides/platform/billing-on-supabase (dos proyectos Free por org).
+
+## Adenda de bloqueo Supabase — 2026-12-02
+
+El responsable informó explícitamente que **alcanzó el límite de dos proyectos Free de Supabase**. El proyecto `neuroconnect-academic` **NO se creó**. La integración visible solo devolvió `ProspectorSaasDB`, con los proyectos ajenos `prospector-saas-test` (`INACTIVE`) y `CarlosAM03's Project` (`ACTIVE_HEALTHY`). La cotización fue $0, pero el intento de creación requirió aprobación/inicio de sesión y fue **rechazado** por el flujo de permisos; **no repetir la misma operación ni sortear esa autorización**.
+
+La documentación oficial confirma que el cupo Free de proyectos activos se cuenta entre organizaciones en que una persona es Owner o Admin, no se reinicia simplemente creando otra organización. Los proyectos pausados no cuentan. Verificar si el usuario realmente tiene dos proyectos activos en todas sus organizaciones antes de explicar el bloqueo exacto; la respuesta del conector y la UI pueden no coincidir.
+
+**Alternativa técnica propuesta — no aprobada todavía:** Neon Free con PostgreSQL 18, conservando Prisma/NestJS y la base de datos aislada. Neon anunció PG18 en Free (25-09-2025), y el plan Free 2026 ofrece numerosos proyectos gratuitos; validar los términos reales en la cuenta. No cambiar proveedor sin ratificar una enmienda `W02-R2` con el usuario. La integración Neon se había sugerido al usuario, pero no está confirmada conectada.
+
+URLs fuente:
+- https://supabase.com/docs/guides/platform/billing-on-supabase
+- https://supabase.com/docs/guides/platform/billing-faq
+- https://neon.com/blog/category/postgres
+- https://neon.com/blog/neon-free-plan-1-gb-per-project
+
+Render: servicio Free `neuroconnect-api-academic`, `srv-dc7tktmq1p3s73elpmr0`, creado. Primer deploy `dep-dc7tktuq1p3s73elpnf0` con Docker build completado y estado `update_failed`, debido a la comprobación de entorno `Error: Missing DATABASE_URL`; no está operativo, no inventar URL funcional, no configurar una BD ajena. Vercel `neuroconnect-academic-web` creado, aún sin deploy.
+
+**Siguiente acción:** conectar Neon por el usuario y aprobar W02-R2 (proveedor Neon Free, PostgreSQL 18). Codex puede trabajar en IA, Flutter Web y pruebas locales mientras no exista `DATABASE_URL` productiva.
