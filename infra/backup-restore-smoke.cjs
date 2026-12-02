@@ -42,7 +42,8 @@ async function snapshot(name) {
     const dump = pg('pg_dump', ['--format=custom', '--no-owner', '--no-privileges', source]);
     pg('pg_restore', ['--no-owner', '--no-privileges', '--exit-on-error', '--dbname', target], { input: dump });
     if (before !== await snapshot(target)) throw new Error('Restored domain or migration rows differ');
-    console.log('PASS: PostgreSQL 16 pg_dump/pg_restore; six domain tables and migration checksums identical. Synthetic databases only.');
+    const version = pg('psql', ['-d', source, '-Atc', 'SHOW server_version']).toString().trim();
+    console.log(`PASS: PostgreSQL ${version} pg_dump/pg_restore; six domain tables and migration checksums identical. Synthetic databases only.`);
   } finally {
     await Promise.all(clients.map(db => db.$disconnect()));
     for (const name of created.reverse()) {

@@ -1,0 +1,6 @@
+# Recovery CI only. Explicit project isolation keeps the historical Compose volume separate.
+services:
+  postgres:
+    image: postgres:18-bookworm
+    volumes: !override
+      - postgres_data:/var/lib/postgresql
