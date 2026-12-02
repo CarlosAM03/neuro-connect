@@ -2,10 +2,17 @@
 
 Base verificada en GitHub `01768122aed46fbd01b17ad7675a23028a15ce8c` (`docs/w02-r1-postgresql18`). Conserva C2 `d2d7453` (19 commits sobre main), ADR-009/010 y Dockerfile con migración al arranque. Trabajo en `sprint/final-web-v1-2026-12-02`.
 
-| Patch | Estado inicial |
+| Patch | Estado |
 |---|---|
-| P00 | Base confirmada e inventario trazado |
-| P01 | Evaluación y auditoría pendientes |
-| P02–P09 | Pendientes |
+| P00 | PASS. Base confirmada, hashes del paquete 9/9 y CI histórico verificado |
+| P01 | Comparativa y 30 escenarios listos. Benchmark real `EXTERNAL_BLOCKED` |
+| P02 | Adaptador Groq y verificación con transporte de prueba |
+| P03 | Persistencia y ciclo de estados probados en PG18 aislado |
+| P04 | Proyección de métricas, seguridad de salida y corrección del aviso nuevo verificados |
+| P05 | Generación, manejo de errores e historial Flutter probados localmente |
+| P06 | Permisos, expiración, revocación y auditoría probados en PG18 aislado |
+| P07 | Regresión local PASS. Consultar CI del candidato por SHA |
+| P08 | Handoff de publicación listo. Deploy del candidato `BLOCKED` por revisión y benchmark |
+| P09 | Matriz, informe y borrador listos para revisar. Smoke público final `NOT_RUN` |
 
 Reanudar desde el último `git log --oneline`, contrastar los gates en `MATRIZ_ALCANCE.md` y ejecutar la siguiente prueba en una BD `*_test`. Los resultados históricos de C2 corresponden a PG16 y se conservan en `docs/evidence/avance2/`.

@@ -3,6 +3,8 @@
 
 > Plataforma Inteligente para el Seguimiento de Objetivos y Gestión de Redes de Apoyo en Personas Neurodivergentes.
 
+El candidato de cierre del 2 de diciembre de 2026 se limita a Web y usa PostgreSQL 18 según los ADR-009/010. El estado de aceptación, las pruebas y los pasos de operación están en el [harness de cierre Web](harness/codex/FINAL_WEB_V1/MATRIZ_ALCANCE.md).
+
 [![Status](https://img.shields.io/badge/status-en%20desarrollo-orange)](#estado-del-proyecto)
 [![Target](https://img.shields.io/badge/target-v1.0.0-blue)](#roadmap-v100)
 [![Architecture](https://img.shields.io/badge/backend-NestJS-red)](#stack-tecnológico)
