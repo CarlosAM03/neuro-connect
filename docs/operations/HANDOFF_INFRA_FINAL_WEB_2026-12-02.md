@@ -1,3 +1,5 @@
+> **ACTUALIZACIÓN OPERATIVA 2026-12-02, posterior a las secciones históricas:** Neon Free está conectado, PG18.7 verificado; Supabase no se usa. El usuario autorizó operar Neon→Render→Vercel. **W02-R2: Neon Free PostgreSQL 18** documentado en [ADR-010](../ADRS/ADR-010-W02-R2-NEON-PG18.md). Render ya tiene una `DATABASE_URL` de Neon y un `JWT_SECRET` generado sin exponerse en repositorio; despliegue `dep-dc7uk0ek1f9s73bauhb0` estado `live`; migraciones Prisma 4/4 aplicadas a `neondb`, 7 tablas, 7 FK, 19 índices, 0 usuarios. Vercel proyecto creado con `API_BASE_URL` correcto y primer build Flutter 3.47.5 lanzado: consultar estado antes de afirmar que está publicado. IA Groq real y validaciones E2E de servicio siguen pendientes. **Los datos de las secciones inferiores registran el estado ANTERIOR y no deben prevalecer.**
+
 # Handoff de infraestructura — NeuroConnect Web v1.0.0 (2026-12-02)
 
 ## Contexto y autoridad
