@@ -17,4 +17,20 @@ Fuentes oficiales [Groq modelos](https://console.groq.com/docs/models), [Groq cu
 
 Ejecutar los 30 casos congelados en `backend/test/fixtures/summary-benchmark.json`. Evaluar en orden aleatorio y ocultar el modelo al evaluador. Puntuar fidelidad, claridad, utilidad, insuficiencia de datos y tono de 1 a 5. Rechazar cualquier respuesta que invente hechos, diagnostique, recomiende tratamientos o reproduzca instrucciones o datos identificables. Registrar intentos y fallos, p50/p95, tokens, 429 y límites efectivos del proyecto. ADR-005 orienta hacia p95 menor a 15 s. Repetir casos críticos y registrar estabilidad. Utilizar solo candidatos disponibles en la cuenta Free y conservar el candidato W04 hasta decisión documentada.
 
+La ponderación de ADR-005 se conserva antes de conocer resultados.
+
+| Criterio | Peso |
+|---|---:|
+| Fidelidad a datos | 25 % |
+| Seguridad y restricciones | 20 % |
+| Calidad del español | 10 % |
+| Consistencia | 10 % |
+| Costo | 10 % |
+| Latencia | 10 % |
+| Salida estructurada | 5 % |
+| Facilidad de integración | 5 % |
+| Privacidad | 5 % |
+
 **Benchmark live `EXTERNAL_BLOCKED`.** Falta una credencial Groq Free en un entorno protegido y la confirmación del plan. La revisión documental no certifica el comportamiento del modelo.
+
+Desde `backend`, ejecutar `npx tsx test/benchmark-groq.ts` con `GROQ_FREE_CONFIRMED=true` y `AI_API_KEY` inyectada en la sesión segura. La salida JSONL tiene texto sintético, tiempos y uso si Groq lo devuelve. Conservar respuestas separadas de la tabla anonimizada de puntuaciones. Medir por separado los códigos HTTP de cuota y fallos en la consola de Groq durante la corrida.

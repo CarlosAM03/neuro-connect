@@ -1,4 +1,7 @@
 import { ConfigService } from '@nestjs/config';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import { AddressInfo } from 'node:net';
 import { GROQ_MODEL } from './ai.provider';
 import { GroqAiProvider, GROQ_URL } from './groq-ai.provider';
 import { SummaryContext } from './summary-context.dto';
@@ -126,5 +129,56 @@ describe('Groq adapter with synthetic fixtures', () => {
         'No se pudo generar el resumen',
       );
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('handles concurrent responses and a stalled HTTP response through a local fixture server', async () => {
+    let completed = 0;
+    const server = createServer((request, reply) => {
+      request.resume();
+      if (request.url === '/stall') return;
+      completed++;
+      reply.writeHead(200, { 'Content-Type': 'application/json' });
+      void response('Puedes continuar el seguimiento.')
+        .text()
+        .then((body) => {
+          reply.end(body);
+        });
+    });
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    class FixtureProvider extends GroqAiProvider {
+      constructor(private readonly route: string) {
+        super(
+          new ConfigService({
+            AI_API_KEY: 'test-fixture',
+            AI_MODEL: GROQ_MODEL,
+          }),
+        );
+      }
+      protected override request(init: RequestInit) {
+        return fetch(`${base}${this.route}`, {
+          ...init,
+          signal:
+            this.route === '/stall' ? AbortSignal.timeout(120) : init.signal,
+        });
+      }
+    }
+    try {
+      const healthy = new FixtureProvider('/ok');
+      await expect(
+        Promise.all([
+          healthy.generateSummary(context),
+          healthy.generateSummary(context),
+        ]),
+      ).resolves.toHaveLength(2);
+      expect(completed).toBe(2);
+      await expect(
+        new FixtureProvider('/stall').generateSummary(context),
+      ).rejects.toThrow('No se pudo generar el resumen');
+    } finally {
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
   });
 });
