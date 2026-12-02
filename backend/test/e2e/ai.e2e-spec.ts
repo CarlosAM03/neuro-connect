@@ -362,6 +362,7 @@ describe('Avance 1 AI Preview / real PostgreSQL', () => {
       expect.arrayContaining([
         path,
         '/api/v1/ai/summaries',
+        '/api/v1/ai/summaries/availability',
         '/api/v1/ai/summaries/{summaryId}',
       ]),
     );
@@ -380,7 +381,7 @@ describe('Avance 1 AI Preview / real PostgreSQL', () => {
     await request(app.getHttpServer())
       .post('/api/v1/ai/summaries')
       .set('Authorization', `Bearer ${token}`)
-      .send({})
+      .send({ syntheticDataConfirmed: true })
       .expect(503);
     expect(await prisma.aISummary.count()).toBe(before);
   });
