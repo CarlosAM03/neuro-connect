@@ -1,3 +1,5 @@
+import { GROQ_MODEL } from '../ai/ai.provider';
+
 export function validateEnvironment(env: Record<string, unknown>) {
   for (const key of [
     'DATABASE_URL',
@@ -33,13 +35,48 @@ export function validateEnvironment(env: Record<string, unknown>) {
     throw new Error('AI_PREVIEW_ENABLED must be true or false');
   if (env.NODE_ENV === 'production' && String(preview) === 'true')
     throw new Error('AI_PREVIEW_ENABLED must be false in production');
-  const provider = env.AI_PROVIDER ?? 'mock';
-  if (provider !== 'mock')
-    throw new Error('Only AI_PROVIDER=mock is supported during Avance 1');
+  const production = env.NODE_ENV === 'production';
+  const configuredProvider =
+    env.AI_PROVIDER ?? (production ? 'disabled' : 'mock');
+  if (
+    configuredProvider !== 'disabled' &&
+    configuredProvider !== 'mock' &&
+    configuredProvider !== 'groq'
+  )
+    throw new Error('Invalid AI_PROVIDER');
+  // Existing Render configuration stays inert until a reviewed activation.
+  const provider =
+    production && configuredProvider === 'mock'
+      ? 'disabled'
+      : configuredProvider;
+  const model = env.AI_MODEL ?? GROQ_MODEL;
+  const owners = String(env.AI_SYNTHETIC_OWNER_IDS ?? '')
+    .split(',')
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean);
+  if (provider === 'groq') {
+    if (model !== GROQ_MODEL) throw new Error('Invalid AI_MODEL for Groq');
+    if (typeof env.AI_API_KEY !== 'string' || !/^\S+$/.test(env.AI_API_KEY))
+      throw new Error('Missing or invalid AI_API_KEY');
+    if (
+      !owners.length ||
+      owners.some(
+        (id) =>
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
+            id,
+          ),
+      )
+    )
+      throw new Error(
+        'AI_SYNTHETIC_OWNER_IDS must contain synthetic account UUIDs',
+      );
+  }
   return {
     ...env,
     PORT: port,
     AI_PREVIEW_ENABLED: String(preview) === 'true',
     AI_PROVIDER: provider,
+    AI_MODEL: model,
+    AI_SYNTHETIC_OWNER_IDS: owners,
   };
 }
