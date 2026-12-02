@@ -51,7 +51,8 @@
     },
     "@nestjs/swagger": {
       "js-yaml": "5.4.3"
-    }
+    },
+    "cross-spawn": "7.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.36.0",
