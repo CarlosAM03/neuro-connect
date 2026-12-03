@@ -5,8 +5,8 @@ Estados de evidencia para la rama candidata. La evidencia C2 y la beta pública 
 | Gate | Estado al 2026-12-02 | SHA de la evidencia | Resultado | Residual o acción |
 |---|---|---|---|---|
 | G0 | PASS | `0176812` / `436f0dd` | Base y candidato de aplicación verificados. Se conserva el PR #8, C2 y ADR-009/010 | Revalidar HEAD documental exacto antes del merge |
-| G1 | PASS técnico condicionado | `436f0dd` | Suite y auditoría. Solo DEC-001 permanece en el gate | Ratificar el residual para alcance sintético en la autorización |
-| G2 | EXTERNAL_BLOCKED / excepción propuesta | `436f0dd` | S04 v3 aprobado por el responsable. Benchmark 29/30, 30 HTTP 200, 20 474 tokens y sin fallo de transporte. Runner con fallo por S13 | Aprobar 29/30 por excepción, modelo y protocolo abreviado. Sin repetir Groq |
+| G1 | PASS técnico con residual ratificado | `436f0dd` | Suite y auditoría. DEC-001 ratificada por el responsable el 2 de diciembre de 2026, dentro de su alcance documentado | Conservar la excepción en sus términos originales |
+| G2 | PASS por excepción aprobada | `436f0dd` | S04 v3 aprobado. Benchmark 29/30, 30 HTTP 200, 20 474 tokens. Runner con fallo por S13 y causa exacta desconocida. Decisión del responsable del 2 de diciembre de 2026 | Mantener W06 y el alcance documentado en ADR-005 |
 | G3 | PASS aislado y proveedor probado | `436f0dd` | Propiedad, persistencia, permisos, fallo seguro, fallback determinista, reutilización y límites. Adaptador v3 acreditado en benchmark real | Persistencia real en Neon y flujo desde Web quedan para G8 |
 | G4 | PASS local | `436f0dd` | Flutter analiza, compila y prueba estados de generación e historial | Verificar la versión pública después de publicar |
 | G5 | PASS aislado | `436f0dd` | A/B/C, expiración, revocación, auditoría y disponibilidad de cuentas antiguas y nuevas | Repetir el mínimo público solo con A/B ficticios |

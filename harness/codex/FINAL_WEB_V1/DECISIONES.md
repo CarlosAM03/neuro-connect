@@ -1,6 +1,6 @@
 # Decisiones de implementación
 
-- W04 recomienda GPT-OSS 20B en Groq Free tras 29/30 salidas aceptadas. Requiere aprobación de G2 por excepción y del alcance abreviado de ADR-005. La decisión formal se añade al ADR tras aprobación. [Evaluación](../../../docs/ai/MODEL-EVALUATION-WEB.md)
+- El responsable aprobó el 2 de diciembre de 2026 G2 por excepción para la beta sintética, seleccionó GPT-OSS 20B en Groq Free y aceptó el protocolo abreviado de ADR-005. Ratificó DEC-001 exclusivamente en sus términos documentados. [ADR-005](../../../docs/ADRS/ADR-005-INTEGRACION-IA-V1.md)
 - W06 se mantiene mediante confirmación sintética por solicitud. La disponibilidad es global para cuentas autenticadas cuando se habilita el módulo. Se excluyen títulos libres y otros datos identificables de la proyección; se conserva la frontera de vista previa de desarrollo.
 - Cada cuenta conserva sus permisos de propietario y acompañante, sin importar cuándo se registró. El uso de datos reales queda pendiente de una política y un consentimiento informado aprobados.
 - El historial insuficiente según Analytics se resuelve sin proveedor. Solo se reutiliza un resultado del propietario con la misma proyección, versión de prompt, proveedor, modelo y día UTC de corte. La caché nunca cruza propietarios.

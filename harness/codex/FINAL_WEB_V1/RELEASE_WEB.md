@@ -8,7 +8,7 @@ La aprobación debe cubrir la integración del PR #8 en `docs/w02-r1-postgresql1
 
 **Referencia exacta de aplicación** `436f0dd55e88c0c8de67b6a34dc8093f02f10e49`. Se propone desplegar ese mismo SHA probado en ambas plataformas. El HEAD del PR puede sumar documentación y evidencia sin cambiar el código de ese SHA. El nombre previsto es `refs/tags/v1.0.0`, apuntando al SHA de aplicación y creado solo tras G7 y G8 verificados. El README, ADR y evidencias pueden avanzar en la rama de integración sin provocar otro despliegue. Si el HEAD incorpora cambios de ejecución, detener la integración y contrastar el nuevo candidato.
 
-La autorización sigue pendiente. También se requiere introducir `AI_API_KEY` en Render por el apartado Environment, sin compartir el valor en chat. El responsable confirma en Groq Free el saldo actual, Zero Data Retention y facturación deshabilitada. Reservar 10 solicitudes y 60 000 tokens para la etapa productiva. Revisar el saldo después de cada intento autorizado y detener ante 429, estado inseguro o incumplimiento del presupuesto.
+El responsable concedió la autorización consolidada el 2 de diciembre de 2026. La referencia documental revisada es `9e85900bf23bf60941652b3bd0ca6e3388b29a43`. Backend CI y Frontend CI finalizaron correctamente. Introducir `AI_API_KEY` directamente en Environment de Render, sin compartir el valor. Verificar en Groq Free el saldo actual, Zero Data Retention y facturación deshabilitada. Reservar 10 solicitudes y 60 000 tokens para la etapa productiva. Revisar el saldo después de cada intento autorizado y detener ante 429, estado inseguro o incumplimiento del presupuesto.
 
 ## Referencias de recuperación antes de cambiar producción
 
@@ -35,4 +35,4 @@ Si falla solo IA, en el SHA nuevo usar `AI_PROVIDER=disabled` y verificar readin
 
 ## Estado de entrega
 
-G2 está pendiente de excepción explícita. G7 y G8 están bloqueados por autorización y ejecución. Los IDs anteriores acreditan la beta existente. Aún no existen IDs ni capturas del candidato en producción. [Matriz G0–G8](MATRIZ_ALCANCE.md) · [Pruebas](TESTS.md) · [Informe técnico](INFORME_TECNICO.md) · [Borrador académico](BORRADOR_REPORTE_FINAL.md)
+G2 está aprobado por excepción para el alcance sintético y DEC-001 sigue ratificada en sus términos documentados. G7 y G8 se acreditan tras verificar el candidato en producción. Los IDs anteriores acreditan la beta existente. [Matriz G0–G8](MATRIZ_ALCANCE.md) · [Pruebas](TESTS.md) · [Informe técnico](INFORME_TECNICO.md) · [Borrador académico](BORRADOR_REPORTE_FINAL.md)
