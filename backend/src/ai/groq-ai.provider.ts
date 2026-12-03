@@ -8,21 +8,24 @@ import {
 } from './groq-quota';
 import { SummaryContext } from './summary-context.dto';
 import {
+  officialFacts,
   officialSummary,
+  renderSummaryOutput,
+  summaryOutputSchema,
   SummaryPeriod,
-  validateNarrative,
 } from './summary-narrative';
 
 export const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
-export const GROQ_PROMPT_VERSION = 'web-v1-metrics-2';
+export const GROQ_PROMPT_VERSION = 'web-v1-metrics-3';
 const MAX_COMPLETION_TOKENS = 500;
 const systemPrompt = [
-  'Redacta un resumen breve en español sobre el seguimiento de objetivos con las métricas suministradas.',
-  'Usa únicamente esos hechos y las tendencias registradas. No inventes causas, emociones, condiciones ni actividades.',
-  'Para mencionar una cifra, fecha o duración incluye una referencia sola en su línea, por ejemplo [[averageProgress]], [[checkInsLast28Days]], [[periodStart]] o [[goal.1.progress]]. Usa los nombres exactos de los datos. Los objetivos se cuentan desde uno. No repitas valores fuera de las referencias.',
-  'Usa [[goal.1.trend]] para citar una tendencia de un objetivo con historial suficiente. Si insufficientHistory es true, indica la limitación.',
-  'Puedes sugerir un próximo paso general de organización. Evita diagnósticos, medicamentos y tratamientos.',
-  'No utilices enlaces ni formato Markdown. Devuelve únicamente el objeto JSON solicitado.',
+  'Selecciona el enfoque de un resumen breve de seguimiento. Devuelve únicamente el objeto JSON del esquema.',
+  'Los datos forman un diccionario: cada clave tiene su valor, o un par [valor, tipo de interpretación respaldada].',
+  'Las claves g1.p, g1.s, g1.d, g1.f, g1.t y g1.h identifican progreso, estado, días, dificultad, tendencia e historial del primer objetivo.',
+  'En metricRefs selecciona de una a tres claves literales del diccionario, sin copiar valores.',
+  'En interpretation usa como evidence una clave del diccionario. Si esa clave tiene un tipo respaldado, puedes elegirlo como kind. OVERVIEW es válido con cualquier clave.',
+  'Prioriza una tendencia respaldada si existe e incluye el progreso registrado cuando sea pertinente.',
+  'Selecciona recommendation entre las opciones del esquema. DEFINE_GOAL es útil sin objetivos. No produzcas texto libre: la aplicación redacta el informe con datos oficiales.',
 ].join(' ');
 
 export function groqMetrics(context: SummaryContext) {
@@ -61,14 +64,13 @@ type Outcome =
   | 'unexpected_finish'
   | 'invalid_json'
   | 'invalid_schema'
-  | 'invalid_text'
-  | 'unsafe_text'
   | 'ungrounded_metric';
 
 export class GroqFailure extends Error {
   constructor(
     readonly reason: Exclude<Outcome, 'accepted'>,
     readonly status?: number,
+    readonly rule?: string,
   ) {
     super('No se pudo generar el resumen');
   }
@@ -103,7 +105,7 @@ export class GroqAiProvider implements AiProvider {
     return fetch(GROQ_URL, init);
   }
 
-  private body(context: SummaryContext, period?: SummaryPeriod) {
+  private body(facts: ReturnType<typeof officialFacts>) {
     return JSON.stringify({
       model: GROQ_MODEL,
       temperature: 0.2,
@@ -113,15 +115,14 @@ export class GroqAiProvider implements AiProvider {
         { role: 'system', content: systemPrompt },
         {
           role: 'user',
-          content: JSON.stringify({
-            ...groqMetrics(context),
-            ...(period
-              ? {
-                  periodStart: period.start.toISOString().slice(0, 10),
-                  periodEnd: period.end.toISOString().slice(0, 10),
-                }
-              : {}),
-          }),
+          content: JSON.stringify(
+            Object.fromEntries(
+              [...facts].map(([key, fact]) => [
+                key,
+                fact.kind ? [fact.value, fact.kind] : fact.value,
+              ]),
+            ),
+          ),
         },
       ],
       response_format: {
@@ -129,24 +130,19 @@ export class GroqAiProvider implements AiProvider {
         json_schema: {
           name: 'summary',
           strict: true,
-          schema: {
-            type: 'object',
-            properties: { summary: { type: 'string' } },
-            required: ['summary'],
-            additionalProperties: false,
-          },
+          schema: summaryOutputSchema,
         },
       },
     });
   }
 
   estimateTokens(context: SummaryContext, period?: SummaryPeriod) {
+    return this.estimateBody(this.body(officialFacts(context, period)));
+  }
+
+  private estimateBody(body: string) {
     // Conservative byte-based estimate, including completion and protocol margin.
-    return (
-      Buffer.byteLength(this.body(context, period)) +
-      MAX_COMPLETION_TOKENS +
-      256
-    );
+    return Buffer.byteLength(body) + MAX_COMPLETION_TOKENS + 256;
   }
 
   isQuotaAvailable(estimatedTokens = GROQ_MAX_ESTIMATED_TOKENS) {
@@ -177,7 +173,9 @@ export class GroqAiProvider implements AiProvider {
     const model = this.config.getOrThrow<string>('AI_MODEL');
     const key = this.config.getOrThrow<string>('AI_API_KEY');
     if (model !== GROQ_MODEL) throw new GroqFailure('invalid_schema');
-    const estimate = this.estimateTokens(context, period);
+    const facts = officialFacts(context, period);
+    const body = this.body(facts);
+    const estimate = this.estimateBody(body);
     if (estimate > GROQ_MAX_ESTIMATED_TOKENS)
       throw new GroqFailure('request_budget');
     if (!this.quota.reserve(estimate)) throw new GroqFailure('quota_paused');
@@ -188,9 +186,10 @@ export class GroqAiProvider implements AiProvider {
     const fail = (
       reason: Exclude<Outcome, 'accepted'>,
       status?: number,
+      rule?: string,
     ): never => {
       outcome = reason;
-      throw new GroqFailure(reason, status);
+      throw new GroqFailure(reason, status, rule);
     };
     this.attempts++;
     try {
@@ -202,18 +201,22 @@ export class GroqAiProvider implements AiProvider {
           Authorization: `Bearer ${key}`,
           'Content-Type': 'application/json',
         },
-        body: this.body(context, period),
+        body,
       });
       this.httpCodes[response.status] =
         (this.httpCodes[response.status] ?? 0) + 1;
       this.limits = this.quota.observe(response.headers, response.status);
       if (!response.ok) {
         if (response.body) await response.body.cancel().catch(() => undefined);
-        return fail('http_error', response.status);
+        return fail(
+          'http_error',
+          response.status,
+          'response.non_success_status',
+        );
       }
       const result = (await response.json().catch((error: unknown) => {
         if (timedOut(error, signal)) return fail('timeout', response.status);
-        return fail('invalid_json', response.status);
+        return fail('invalid_json', response.status, 'response.invalid_json');
       })) as {
         model?: string;
         usage?: { prompt_tokens?: number; completion_tokens?: number };
@@ -234,35 +237,46 @@ export class GroqAiProvider implements AiProvider {
         ? result.choices[0]
         : undefined;
       if (!choice?.finish_reason)
-        return fail('incomplete_response', response.status);
+        return fail(
+          'incomplete_response',
+          response.status,
+          'choice.missing_finish',
+        );
       if (choice.finish_reason !== 'stop')
-        return fail('unexpected_finish', response.status);
+        return fail(
+          'unexpected_finish',
+          response.status,
+          'choice.finish_not_stop',
+        );
       if (
         typeof choice.message?.content !== 'string' ||
         !choice.message.content
       )
-        return fail('incomplete_response', response.status);
-      let decoded: { summary?: unknown } | null;
+        return fail(
+          'incomplete_response',
+          response.status,
+          'choice.missing_content',
+        );
+      let decoded: unknown;
       try {
-        decoded = JSON.parse(choice.message.content) as {
-          summary?: unknown;
-        } | null;
+        decoded = JSON.parse(choice.message.content) as unknown;
       } catch {
-        return fail('invalid_json', response.status);
+        return fail('invalid_json', response.status, 'choice.invalid_json');
       }
-      if (
-        result?.model !== model ||
-        typeof decoded?.summary !== 'string' ||
-        Object.keys(decoded).length !== 1
-      )
-        return fail('invalid_schema', response.status);
-      const narrative = validateNarrative(decoded.summary, context, period);
-      if ('reason' in narrative) return fail(narrative.reason, response.status);
+      if (result?.model !== model)
+        return fail(
+          'invalid_schema',
+          response.status,
+          'response.unexpected_model',
+        );
+      const narrative = renderSummaryOutput(decoded, facts);
+      if ('reason' in narrative)
+        return fail(narrative.reason, response.status, narrative.rule);
       outcome = 'accepted';
       return {
         provider: 'groq',
         model,
-        content: `${officialSummary(context)}\n\nInterpretación generada por IA\n${narrative.text}`,
+        content: `${officialSummary(context)}\n\n${narrative.text}`,
         ...(usage ? { usage } : {}),
       };
     } catch (error) {

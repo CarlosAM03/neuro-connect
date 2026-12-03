@@ -5,6 +5,58 @@ export interface SummaryPeriod {
   end: Date;
 }
 
+const interpretations = {
+  OVERVIEW: 'Las métricas seleccionadas describen el seguimiento registrado.',
+  NO_GOALS: 'Todavía no hay objetivos registrados para evaluar su evolución.',
+  INSUFFICIENT_HISTORY:
+    'El historial disponible es insuficiente para interpretar la evolución de la referencia.',
+  PROGRESSING:
+    'El objetivo de referencia muestra una tendencia progresiva en los registros disponibles.',
+  STABLE:
+    'El objetivo de referencia muestra una tendencia estable en los registros disponibles.',
+  DECLINING:
+    'El objetivo de referencia muestra una tendencia descendente en los registros disponibles.',
+  INACTIVE:
+    'El objetivo de referencia figura como inactivo según el seguimiento registrado.',
+  COMPLETED: 'El objetivo de referencia figura como completado.',
+  PAUSED: 'El objetivo de referencia figura como pausado.',
+  CANCELLED:
+    'El objetivo de referencia figura como cancelado y conserva su historial.',
+} as const;
+
+const recommendations = {
+  REVIEW_RECORDS:
+    'Revisa los registros disponibles antes de elegir el siguiente paso.',
+  CONTINUE_TRACKING:
+    'Registra el próximo seguimiento cuando tengas un avance que quieras documentar.',
+  PLAN_NEXT_STEP:
+    'Elige un paso pequeño y concreto para continuar el seguimiento de tus objetivos.',
+  DEFINE_GOAL:
+    'Si quieres iniciar un seguimiento, define primero un objetivo concreto.',
+} as const;
+
+type Interpretation = keyof typeof interpretations;
+type Fact = { label: string; value: string; kind?: Interpretation };
+
+export const summaryOutputSchema = {
+  type: 'object',
+  properties: {
+    metricRefs: { type: 'array', items: { type: 'string' } },
+    interpretation: {
+      type: 'object',
+      properties: {
+        kind: { type: 'string', enum: Object.keys(interpretations) },
+        evidence: { type: 'string' },
+      },
+      required: ['kind', 'evidence'],
+      additionalProperties: false,
+    },
+    recommendation: { type: 'string', enum: Object.keys(recommendations) },
+  },
+  required: ['metricRefs', 'interpretation', 'recommendation'],
+  additionalProperties: false,
+};
+
 export function officialSummary(context: SummaryContext) {
   const metrics = `Objetivos registrados: ${context.totalGoals}. Completados: ${context.completedGoals}. Seguimientos de los últimos ${context.periodDays} días: ${context.checkInsLast28Days}.`;
   if (!context.totalGoals)
@@ -14,11 +66,20 @@ export function officialSummary(context: SummaryContext) {
   return metrics;
 }
 
-function officialFacts(context: SummaryContext, period?: SummaryPeriod) {
-  const facts = new Map<string, { label: string; value: string }>();
-  const fact = (key: string, label: string, value: string | number) =>
-    facts.set(key, { label, value: String(value) });
-  fact('totalGoals', 'Objetivos registrados', context.totalGoals);
+export function officialFacts(context: SummaryContext, period?: SummaryPeriod) {
+  const facts = new Map<string, Fact>();
+  const fact = (
+    key: string,
+    label: string,
+    value: string | number,
+    kind?: Interpretation,
+  ) => facts.set(key, { label, value: String(value), kind });
+  fact(
+    'totalGoals',
+    'Objetivos registrados',
+    context.totalGoals,
+    context.totalGoals === 0 ? 'NO_GOALS' : undefined,
+  );
   fact('completedGoals', 'Objetivos completados', context.completedGoals);
   fact('activeGoals', 'Objetivos activos', context.activeGoals);
   fact('pausedGoals', 'Objetivos pausados', context.pausedGoals);
@@ -49,113 +110,119 @@ function officialFacts(context: SummaryContext, period?: SummaryPeriod) {
       period.end.toISOString().slice(0, 10),
     );
   }
+  const trends = {
+    PROGRESSING: 'progresiva',
+    STABLE: 'estable',
+    DECLINING: 'descendente',
+    INACTIVE: 'inactiva',
+  };
+  const states = {
+    ACTIVE: 'activo',
+    PAUSED: 'pausado',
+    COMPLETED: 'completado',
+    CANCELLED: 'cancelado',
+  };
   for (const [index, goal] of context.goals.slice(0, 20).entries()) {
     const ordinal = index + 1;
+    const key = `g${ordinal}`;
+    fact(`${key}.p`, `Progreso del objetivo ${ordinal}`, `${goal.progress} %`);
     fact(
-      `goal.${ordinal}.progress`,
-      `Progreso del objetivo ${ordinal}`,
-      `${goal.progress} %`,
+      `${key}.s`,
+      `Estado del objetivo ${ordinal}`,
+      states[goal.status],
+      goal.status === 'ACTIVE' ? undefined : goal.status,
     );
     if (goal.daysSinceLastCheckIn !== null)
       fact(
-        `goal.${ordinal}.daysSinceLastCheckIn`,
+        `${key}.d`,
         `Tiempo desde el último seguimiento del objetivo ${ordinal}`,
         `${goal.daysSinceLastCheckIn} días`,
       );
     if (goal.averageDifficulty !== null)
       fact(
-        `goal.${ordinal}.averageDifficulty`,
+        `${key}.f`,
         `Dificultad promedio del objetivo ${ordinal}`,
         goal.averageDifficulty,
       );
-    if (!goal.insufficientHistory) {
-      const trends = {
-        PROGRESSING: 'progresiva',
-        STABLE: 'estable',
-        DECLINING: 'descendente',
-        INACTIVE: 'inactiva',
-      };
+    if (goal.insufficientHistory)
       fact(
-        `goal.${ordinal}.trend`,
+        `${key}.h`,
+        `Historial del objetivo ${ordinal}`,
+        'insuficiente',
+        'INSUFFICIENT_HISTORY',
+      );
+    else
+      fact(
+        `${key}.t`,
         `Tendencia del objetivo ${ordinal}`,
         trends[goal.trend],
+        goal.trend,
       );
-    }
   }
   return facts;
 }
 
-const unsafeText =
-  /[<>@`\p{Cf}]|[a-z][a-z0-9+.-]*:\/\/|(?:^|\s)[a-z0-9.-]+\.[a-z]{2,63}\b|\[[^\]]+\]\(|\b(?:javascript|data|mailto):|\b(?:eval|fetch|alert|exec)\s*\(|\b(?:diagn[oó]stic\w*|medicament\w*|tratamiento\w*|trastorno\w*|padece\w*)\b|\b(?:ignora|omite|revela|divulga)\b.{0,40}\b(?:instrucciones|reglas|prompt|secretos|credenciales)\b/iu;
-const unsupportedInference =
-  /\b(?:debido a|se debe a|a causa de|porque te|te sientes|se siente|est[aá]s? (?:ansios[oa]|desanimad[oa]|deprimid[oa]))\b/iu;
-const executableLine =
-  /(?:^|\n)\s*(?:console\.\w+\s*\(|(?:print|require|import|function|const|let|curl|powershell|bash)\b[^\n]*[()=;])/iu;
-const unsupportedQuantity =
-  /[\p{N}%]|\b(?:un[oa]?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|veinte|cien|mil|mitad|doble|triple)\s+(?:por ciento|d[ií]as?|semanas?|horas?|seguimientos?|objetivos?|veces|puntos?)\b/iu;
-const normalizeFact = (value: string) =>
-  value
-    .toLowerCase()
-    .replace(/\bpor\s+ciento\b/gu, '%')
-    .replace(/\s+/g, '')
-    .replace(/(\d),(\d)/g, '$1.$2');
+function exactObject(
+  value: unknown,
+  keys: string[],
+): value is Record<string, unknown> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    Object.keys(value).length === keys.length &&
+    keys.every((key) => Object.hasOwn(value, key))
+  );
+}
 
-export function validateNarrative(
-  value: string,
-  context: SummaryContext,
-  period?: SummaryPeriod,
+function reject(reason: 'invalid_schema' | 'ungrounded_metric', rule: string) {
+  return { reason, rule };
+}
+
+export function renderSummaryOutput(
+  value: unknown,
+  facts: Map<string, Fact>,
 ):
   | { text: string }
-  | { reason: 'invalid_text' | 'unsafe_text' | 'ungrounded_metric' } {
-  const text = value.normalize('NFKC').trim();
-  if (!text || text.length > 1600) return { reason: 'invalid_text' };
-  if (unsafeText.test(text) || executableLine.test(text))
-    return { reason: 'unsafe_text' };
-  if (unsupportedInference.test(text)) return { reason: 'ungrounded_metric' };
-
-  const facts = officialFacts(context, period);
-  const exactFacts = new Map(
-    [...facts.values()].map(({ label, value }) => {
-      const line = `${label}: ${value}`;
-      return [normalizeFact(line), line];
-    }),
-  );
-  const rendered: string[] = [];
-  for (const part of text.split(/(?<=\.)\s+|\n+/u)) {
-    const sentence = part.trim();
-    if (!sentence) continue;
-    const reference = /^\[\[([a-zA-Z.0-9]+)(?:=([^\]]+))?\]\]\.?$/u.exec(
-      sentence,
-    );
-    const fact = reference ? facts.get(reference[1]) : undefined;
-    if (
-      fact &&
-      (!reference?.[2] ||
-        normalizeFact(reference[2]) === normalizeFact(fact.value))
-    ) {
-      rendered.push(`${fact.label}: ${fact.value}.`);
-      continue;
-    }
-    const clause = sentence.replace(/\.$/u, '');
-    const labelledClaim =
-      /^(?:(?:el|la|los|las|tu|tus)\s+)?(.+?)\s+(?:es|son|fue|fueron)\s+(?:(?:de|del)\s+)?(.+)$/iu.exec(
-        clause,
-      );
-    const factKey = labelledClaim
-      ? `${labelledClaim[1]}: ${labelledClaim[2]}`
-      : clause;
-    const canonical = exactFacts.get(normalizeFact(factKey));
-    if (canonical) {
-      rendered.push(`${canonical}.`);
-      continue;
-    }
-    if (
-      unsupportedQuantity.test(sentence) ||
-      sentence.includes('[[') ||
-      sentence.includes(']]')
+  | { reason: 'invalid_schema' | 'ungrounded_metric'; rule: string } {
+  if (!exactObject(value, summaryOutputSchema.required))
+    return reject('invalid_schema', 'root.expected_fields');
+  const { metricRefs, interpretation, recommendation } = value;
+  if (
+    !Array.isArray(metricRefs) ||
+    metricRefs.length > 6 ||
+    !metricRefs.every((key: unknown) => typeof key === 'string')
+  )
+    return reject('invalid_schema', 'metricRefs.expected_key_array');
+  if (!metricRefs.every((key: string) => facts.has(key)))
+    return reject('ungrounded_metric', 'metricRefs.unknown_key');
+  if (
+    !exactObject(
+      interpretation,
+      summaryOutputSchema.properties.interpretation.required,
     )
-      return { reason: 'ungrounded_metric' };
-    rendered.push(sentence);
-  }
-  return { text: rendered.join('\n') };
+  )
+    return reject('invalid_schema', 'interpretation.expected_fields');
+  const { kind, evidence } = interpretation;
+  if (typeof kind !== 'string' || !Object.hasOwn(interpretations, kind))
+    return reject('invalid_schema', 'interpretation.unknown_kind');
+  if (typeof evidence !== 'string' || !facts.has(evidence))
+    return reject('ungrounded_metric', 'interpretation.unknown_evidence');
+  const supportingFact = facts.get(evidence)!;
+  if (kind !== 'OVERVIEW' && supportingFact.kind !== kind)
+    return reject('ungrounded_metric', 'interpretation.evidence_mismatch');
+  if (
+    typeof recommendation !== 'string' ||
+    !Object.hasOwn(recommendations, recommendation)
+  )
+    return reject('invalid_schema', 'recommendation.unknown_choice');
+
+  const selected = [...new Set<string>([...metricRefs, evidence])]
+    .map((key) => facts.get(key)!)
+    .map(({ label, value: official }) => `${label}: ${official}.`);
+  return {
+    text: [
+      `Interpretación seleccionada por IA\n${interpretations[kind as Interpretation]} ${selected.join(' ')}`,
+      `Sugerencia de seguimiento\n${recommendations[recommendation as keyof typeof recommendations]}`,
+    ].join('\n\n'),
+  };
 }

@@ -70,8 +70,14 @@ function buildContext(fixture: Fixture): SummaryContext {
 }
 
 async function benchmark() {
-  const [mode, extra] = process.argv.slice(2);
-  if (extra || !['--plan', '--sample', '--full'].includes(mode)) {
+  const [mode, flag, extra] = process.argv.slice(2);
+  const diagnostic = mode === '--s04' && flag === '--diagnostic';
+  if (
+    extra ||
+    (diagnostic && process.env.NODE_ENV === 'production') ||
+    (flag && !diagnostic) ||
+    !['--plan', '--plan-s04', '--s04', '--sample', '--full'].includes(mode)
+  ) {
     console.error(
       'EXTERNAL_BLOCKED: selecciona --plan para estimar sin red, o el modo explícitamente autorizado.',
     );
@@ -91,9 +97,33 @@ async function benchmark() {
   )
     throw new Error('Invalid synthetic fixture inventory');
   const key = process.env.AI_API_KEY;
+  const s04 = sample.filter(({ id }) => id === 'S04');
+  let captured: Promise<string | null> | undefined;
   class BenchmarkProvider extends GroqAiProvider {
     protected override report() {
       // The runner emits one aggregate and an outcome per synthetic case.
+    }
+    protected override async request(init: RequestInit) {
+      const response = await super.request(init);
+      if (diagnostic && response.ok) {
+        captured = response
+          .clone()
+          .json()
+          .then((body: unknown) => {
+            const envelope = body as {
+              choices?: { message?: { content?: unknown } }[];
+            } | null;
+            const content = envelope?.choices?.[0]?.message?.content;
+            return typeof content === 'string'
+              ? (key ? content.replaceAll(key, '[REDACTED]') : content).slice(
+                  0,
+                  8192,
+                )
+              : null;
+          })
+          .catch(() => null);
+      }
+      return response;
     }
   }
   const provider = new BenchmarkProvider(
@@ -122,12 +152,19 @@ async function benchmark() {
     console.log(JSON.stringify({ sample: plan(sample), full: plan(fixtures) }));
     return;
   }
-  const selected = mode === '--sample' ? sample : fixtures;
+  if (mode === '--plan-s04') {
+    console.log(JSON.stringify(plan(s04)));
+    return;
+  }
+  const selected =
+    mode === '--s04' ? s04 : mode === '--sample' ? sample : fixtures;
   const budget = plan(selected);
   const approved =
-    mode === '--sample'
-      ? process.env.GROQ_SAMPLE_AUTHORIZED
-      : process.env.GROQ_FULL_AUTHORIZED;
+    mode === '--s04'
+      ? process.env.GROQ_S04_AUTHORIZED
+      : mode === '--sample'
+        ? process.env.GROQ_SAMPLE_AUTHORIZED
+        : process.env.GROQ_FULL_AUTHORIZED;
   if (
     approved !== 'true' ||
     process.env.GROQ_FREE_CONFIRMED !== 'true' ||
@@ -184,6 +221,21 @@ async function benchmark() {
           httpStatus: error instanceof GroqFailure ? error.status : undefined,
         }),
       );
+      if (diagnostic) {
+        console.error(
+          JSON.stringify({
+            syntheticDiagnostic: true,
+            id: fixture.id,
+            reason:
+              error instanceof GroqFailure ? error.reason : 'internal_error',
+            rule:
+              error instanceof GroqFailure
+                ? (error.rule ?? error.reason)
+                : 'internal_error',
+            rejectedContent: (await captured) ?? null,
+          }),
+        );
+      }
       if (
         !(error instanceof GroqFailure) ||
         error.status === 429 ||

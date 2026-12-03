@@ -220,8 +220,6 @@ export class AiSummaryService {
           [
             'invalid_json',
             'invalid_schema',
-            'invalid_text',
-            'unsafe_text',
             'ungrounded_metric',
             'incomplete_response',
             'unexpected_finish',

@@ -314,7 +314,7 @@ describe('Summary lifecycle and delegated reads on synthetic PostgreSQL fixtures
       });
       pendingId = row.id;
       expect(row.inputSnapshot).toMatchObject({
-        promptVersion: 'web-v1-metrics-2',
+        promptVersion: 'web-v1-metrics-3',
         metrics: {
           totalGoals: 1,
           goals: [{ progress: 20, insufficientHistory: false }],
@@ -469,7 +469,9 @@ describe('Summary lifecycle and delegated reads on synthetic PostgreSQL fixtures
       where: { provider: 'groq', userId: { in: users } },
       data: { createdAt: new Date(0) },
     });
-    generateSummary.mockRejectedValueOnce(new GroqFailure('unsafe_text', 200));
+    generateSummary.mockRejectedValueOnce(
+      new GroqFailure('invalid_schema', 200, 'recommendation.unknown_choice'),
+    );
     const attempt = await http()
       .post(ownerPath)
       .set(header())
