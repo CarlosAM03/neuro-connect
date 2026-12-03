@@ -24,3 +24,15 @@ El PR #8 permanece como rama de integración. El primer benchmark real falló co
 ## Seguimiento desde de828ee9
 
 La muestra autorizada se detuvo en S04, con un HTTP 200 rechazado y 606 tokens. P0 reprodujo falsos positivos con la métrica oficial. P1 sustituyó la validación de prosa por una selección con evidencia verificable. P2 comprueba el contrato y el diagnóstico con transporte simulado. P3 está preparado para una única llamada S04 y sigue pendiente de autorización. [Evidencias y comando](S04_CONTRATO.md)
+
+## P10–P16. Cierre y release
+
+| Etapa | Estado |
+|---|---|
+| P10 | S04 aprobado por el responsable. Bench 29/30, salida primaria archivada y 29 textos cotejados. Excepción G2 recomendada |
+| P11 | Aplicación congelada en `436f0dd`, 229 pruebas y CI aprobado. Auditoría DEC-001 y referencias de recuperación verificadas. Falta aprobación consolidada |
+| P12 | Procedimiento, SHA y recuperación preparados. Merge, configuración y despliegue pendientes |
+| P13 | Recorrido público A/B y consultas de solo lectura preparados. Sin ejecución |
+| P14 | Carpeta de evidencias disponible con JSONL, evaluación, mock y manifiesto. Capturas nuevas pendientes |
+| P15 | Informe y borrador académico consolidados con resultados acreditados. Decisión formal ADR-005 y sección pública pendientes |
+| P16 | Handoff y matriz actualizados. G2, G7 y G8 abiertos |

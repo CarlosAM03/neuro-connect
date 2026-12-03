@@ -2,17 +2,17 @@
 
 Estados de evidencia para la rama candidata. La evidencia C2 y la beta pública anteceden a esta integración.
 
-| Gate | Estado | Evidencia y pendiente |
-|---|---|---|
-| G0 | PASS | Base `0176812` y candidato de partida `de828ee9` verificados. Se conserva el PR #8, C2, ADR-009/010 y las migraciones |
-| G1 | PASS técnico condicionado | Suites locales verdes. Aviso nuevo de `cross-spawn` corregido con 7.1.0. El gate reconoce exclusivamente DEC-001. Revisión humana pendiente para publicación |
-| G2 | FAIL histórico / EXTERNAL_BLOCKED candidato | Primera corrida 3/30 aceptadas. S04 en v2 falló con HTTP 200 y 606 tokens, con dos casos omitidos. Contrato v3 probado con mocks. Se requiere autorización para una sola llamada S04 |
-| G3 | PASS aislado / EXTERNAL_BLOCKED real | POST autenticado para cuentas anteriores y posteriores a la habilitación. Persistencia, rechazo seguro, reporte determinista, reutilización y límites compartidos probados localmente |
-| G4 | PASS local | Flutter ofrece generación por cuenta habilitada y lectura de propietario/acompañante. Validación pública pendiente |
-| G5 | PASS aislado | Fixtures A, B y C con permisos, expiración, revocación y auditoría. Ver pruebas |
-| G6 | PASS local | PG18.7, Docker, recuperación y Flutter Web. Comandos y CI por revisión en [TESTS.md](TESTS.md) |
-| G7 | BLOCKED | Revisión del candidato, benchmark y autorización explícita de despliegue. La infraestructura sigue en la revisión anterior |
-| G8 | BLOCKED | Recorrido público con dos cuentas sintéticas, evidencia y aceptación posterior al deploy. Sin capturas ni registros productivos del candidato |
+| Gate | Estado al 2026-12-02 | SHA de la evidencia | Resultado | Residual o acción |
+|---|---|---|---|---|
+| G0 | PASS | `0176812` / `436f0dd` | Base y candidato de aplicación verificados. Se conserva el PR #8, C2 y ADR-009/010 | Revalidar HEAD documental exacto antes del merge |
+| G1 | PASS técnico condicionado | `436f0dd` | Suite y auditoría. Solo DEC-001 permanece en el gate | Ratificar el residual para alcance sintético en la autorización |
+| G2 | EXTERNAL_BLOCKED / excepción propuesta | `436f0dd` | S04 v3 aprobado por el responsable. Benchmark 29/30, 30 HTTP 200, 20 474 tokens y sin fallo de transporte. Runner con fallo por S13 | Aprobar 29/30 por excepción, modelo y protocolo abreviado. Sin repetir Groq |
+| G3 | PASS aislado y proveedor probado | `436f0dd` | Propiedad, persistencia, permisos, fallo seguro, fallback determinista, reutilización y límites. Adaptador v3 acreditado en benchmark real | Persistencia real en Neon y flujo desde Web quedan para G8 |
+| G4 | PASS local | `436f0dd` | Flutter analiza, compila y prueba estados de generación e historial | Verificar la versión pública después de publicar |
+| G5 | PASS aislado | `436f0dd` | A/B/C, expiración, revocación, auditoría y disponibilidad de cuentas antiguas y nuevas | Repetir el mínimo público solo con A/B ficticios |
+| G6 | PASS candidato de aplicación | `436f0dd` | 229 pruebas, build Web y ambos CI exitosos. PG18.7 y cuatro migraciones | Comprobar resultado del HEAD documental antes del merge |
+| G7 | BLOCKED | Beta `5c7d556` / `aca6cd9` | Beta anterior Live y READY, health y readiness 200, CORS correcto. Neon PG18.7, 4/4 | Autorizar y desplegar el nuevo SHA en ambas plataformas. Confirmar IDs, SHA y estados |
+| G8 | BLOCKED / NOT_RUN | Candidato `436f0dd` pendiente de publicación | Manifiesto de evidencias y pruebas preparado | Ejecutar recorrido público, comprobar Neon y adjuntar pruebas y capturas auténticas |
 
 | Requisito del enunciado | Rutas y vistas | Prueba o evidencia |
 |---|---|---|

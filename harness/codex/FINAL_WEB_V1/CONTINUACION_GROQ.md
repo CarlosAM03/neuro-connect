@@ -1,6 +1,6 @@
 # Continuación del PR #8
 
-Este documento conserva el estado del contrato v2. El resultado posterior del intento S04 y el contrato actual constan en [Diagnóstico S04](S04_CONTRATO.md).
+Este documento conserva el estado del contrato v2. S04 v3 fue aceptado en la ejecución focalizada y la corrida completa v3 obtuvo 29/30. Los resultados actuales y el registro de S13 constan en la [evaluación del modelo](../../../docs/ai/MODEL-EVALUATION-WEB.md). El diseño y el diagnóstico focalizado se conservan en [Diagnóstico S04](S04_CONTRATO.md).
 
 ## Primer benchmark real
 

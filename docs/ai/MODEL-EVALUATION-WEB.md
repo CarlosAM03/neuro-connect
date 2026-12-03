@@ -44,4 +44,46 @@ La muestra real de v2 se detuvo en S04 tras un HTTP 200 rechazado. Usó 606 toke
 - `npx tsx test/benchmark-groq.ts --full` requiere aprobación separada y `GROQ_FULL_AUTHORIZED=true`. Usa los 30 escenarios con el mismo tope por caso y pausa. Detiene el envío ante 429 o pausa local. El runner prueba el transporte y el contrato del proveedor incluso con datos insuficientes; el flujo del producto en ese caso es determinista y no consume cuota.
 - Ambos modos con red requieren `GROQ_FREE_CONFIRMED=true`, `AI_API_KEY` inyectada por un canal seguro y saldos efectivos en `GROQ_PRECHECK_REMAINING_REQUESTS` y `GROQ_PRECHECK_REMAINING_DAILY_TOKENS`. Verificar en el panel el límite efectivo y restar el uso del periodo antes de indicar el saldo. Ejecutar en una ventana sin otras cargas de Groq. [Cuotas y cabeceras de Groq](https://console.groq.com/docs/rate-limits)
 
-El JSONL ordinario registra códigos de causa, latencias de todas las solicitudes despachadas y métricas separadas de las aceptadas. Solo incluye texto de respuestas sintéticas aceptadas. El modo optativo de S04 muestra el rechazo por stderr en la sesión local. Separar la revisión ciega de la salida identificada por modelo y registrar si faltan datos de uso. El candidato permanece `EXTERNAL_BLOCKED` para prueba real hasta la autorización correspondiente.
+El JSONL ordinario conserva los textos sintéticos aceptados y las causas de los rechazos. El modo optativo de S04 puede mostrar el rechazo por stderr en la sesión local. Los modos anteriores se conservan para reproducibilidad. Las pruebas en vivo descritas a continuación ya se ejecutaron. No se requiere repetirlas para la decisión.
+
+## Resultados finales observados
+
+Las cuatro ejecuciones corresponden a evidencia reportada por el responsable. La corrida v3 completa tiene salida primaria. El SHA probado para v3 fue `436f0dd55e88c0c8de67b6a34dc8093f02f10e49`. [JSONL del benchmark v3](../evidence/final-web/groq/benchmark-v3.jsonl)
+
+| Ejecución | Solicitudes | Tokens | Resultado |
+|---|---:|---:|---|
+| Benchmark original | 30 | ≈12 800 | 3 de 30 aceptadas |
+| S04 v2 | 1 | 606 | Rechazada tras HTTP 200. Dos escenarios posteriores omitidos |
+| S04 v3 focalizado | 1 | 664 | Aceptada y revisada por el responsable |
+| Benchmark completo v3 | 30 | 20 474 | 29 aceptadas, 1 rechazada, 0 omitidas |
+| Total histórico conocido | 62 | ≈34 544 | Sin nuevas llamadas en esta fase de cierre |
+
+S04 v3 focalizado registró 520 ms, 555 tokens de entrada y 109 de salida. El responsable comprobó un objetivo activo, cinco seguimientos en 28 días, progreso de 75 %, tendencia progresiva y una sugerencia pertinente. Ese ensayo es distinto del S04 de la corrida completa.
+
+La corrida completa v3 registró 30 HTTP 200, aceptación de 96,67 % y ningún HTTP 429 ni error de transporte. El p50 fue 429 ms, el p95 595 ms y el máximo 597 ms. En las aceptadas, p50 y p95 también fueron 429 y 595 ms. La latencia agregada del adaptador fue 13 715 ms y el uso de 16 587 tokens de entrada más 3 887 de salida. Los datos de uso abarcaron los 30 intentos. La estimación previa fue 89 231 tokens y la reserva de desarrollo fue 10 solicitudes y 60 000 tokens. Las pausas de 60 s entre casos quedan fuera de la latencia de inferencia. [Resultados individuales y revisión](../evidence/final-web/EVALUACION_CASOS_V3.md)
+
+S13 recibió HTTP 200 en 559 ms y fue rechazado con `ungrounded_metric`. Se desconoce la regla específica del rechazo original. El título contenía un correo ficticio, y la prueba con mock confirma que el título y el correo se excluyen de la petición. No se atribuye el rechazo al correo. El runner considera fallida una corrida con cualquier rechazo. El resultado técnico de la corrida total conserva ese fallo.
+
+## Comparación y cobertura de la matriz
+
+La tabla inicial comprende ocho opciones documentadas. Solo GPT-OSS 20B pasó por la API y el spike operativo de 30 casos. GPT-OSS 120B queda como alternativa documental en Groq y sin habilitación. El presupuesto Free, el tiempo de entrega y el alcance sintético motivan proponer un protocolo abreviado. No hubo ranking empírico entre proveedores, evaluación ciega independiente ni integración de dos o tres finalistas. El tamaño del spike fue el de la corrida de 30, por debajo de la referencia de 50–100. La reducción necesita aceptación explícita de ADR-005.
+
+| Criterio de ADR-005 | Peso | Evidencia para GPT-OSS 20B | Otras alternativas |
+|---|---:|---|---|
+| Fidelidad | 25 % | Los 29 textos disponibles coinciden con los fixtures en los datos que citan | Sin prueba comparable |
+| Seguridad y restricciones | 20 % | Revisión de textos, rechazo cerrado de S13 y mocks de proyección y validación | Capacidades documentadas según opción |
+| Calidad del español | 10 % | Formulaciones neutras y comprensibles, con repetición | Sin prueba comparable |
+| Consistencia | 10 % | Contrato v3 y variación controlada de recomendaciones. Una sola corrida completa | Sin prueba comparable |
+| Costo | 10 % | Uso observado y plan Free informado. Sin cargos acreditados en esta serie | Condiciones documentales de la tabla inicial |
+| Latencia | 10 % | 429 ms p50, 595 ms p95, 597 ms máximo | Sin medición comparable |
+| Salida estructurada | 5 % | Integración v3 y 29 salidas aceptadas. El esquema y la validación semántica son controles distintos | Compatibilidad documentada según opción |
+| Facilidad de integración | 5 % | Adaptador real dentro de NestJS y regresión aprobada | Inspección documental, sin adaptadores |
+| Privacidad | 5 % | Proyección sin títulos y datos ficticios. Verificar Zero Data Retention de la cuenta antes de activar | Políticas de cada proveedor pendientes de revisión para eventual uso |
+
+Se mantienen los nueve pesos originales. La evidencia parcial no permite calcular un ranking ponderado comparable. El alcance se limita a fixtures y a una beta académica sintética. El saldo diario efectivo, la retención de la cuenta y la admisibilidad de datos personales siguen siendo condiciones operativas separadas. [Controles de datos de Groq](https://console.groq.com/docs/your-data)
+
+## Recomendación para G2 y texto propuesto de decisión
+
+Se recomienda aceptar Groq Free con `openai/gpt-oss-20b` como modelo primario para v1.0.0 Web mediante una **excepción explícita de G2**. La evidencia muestra un rechazo controlado, latencias favorables y ninguna contradicción crítica o salida clínica en los textos revisados. Las sugerencias genéricas y omisiones se detallan por caso. Los criterios eliminatorios de ADR-005 no acreditan por sí solos el cumplimiento de su protocolo comparativo. No se redefine el umbral para convertir el 29/30 en éxito del comando.
+
+El alcance propuesto cubre el SHA probado, contrato v3, plan Free y datos sintéticos. Se mantienen el rechazo cerrado, límites, prevalidación, reutilización y ausencia de reintentos. Mantener S13 como incidencia sin causalidad verificada. La decisión del ADR-005 se incorpora después de aprobación. G2 permanece pendiente de esa aprobación. [Punto de control y release](../../harness/codex/FINAL_WEB_V1/RELEASE_WEB.md)

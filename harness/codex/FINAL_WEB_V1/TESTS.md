@@ -1,5 +1,19 @@
 # Pruebas reproducibles del cierre Web
 
+## Reconciliación de release el 2 de diciembre de 2026
+
+| Evidencia | Resultado |
+|---|---|
+| Candidato `436f0dd55e88c0c8de67b6a34dc8093f02f10e49` | 113 unitarias, 81 E2E sobre PG18.7 aislado y 35 Flutter. Total 229. Build Web local aprobado |
+| [Backend CI](https://github.com/CarlosAM03/neuro-connect/actions/runs/47026859524) y [Frontend CI](https://github.com/CarlosAM03/neuro-connect/actions/runs/47026859588) | Ambos success para `436f0dd`. Verificar el HEAD documental antes de integrar |
+| `npm run audit:gate` | Salida 0. Tres paquetes de tooling asociados al solo aviso GHSA-ggr8-5vv4-36mx. El gate no elimina el riesgo residual ni sustituye su ratificación |
+| S13 con fixture original y transporte interceptado | Dos rechazos controlados por referencia inexistente e interpretación contradictoria. La petición excluyó título y correo ficticio. Un intento simulado posterior se aceptó. Cero llamadas reales |
+| Persistencia y recuperación ante fallo | E2E acredita `FAILED` con contenido nulo y ausencia de acceso delegado. Flutter acredita el aviso de intento fallido y disponibilidad de la interfaz. Son pruebas del candidato, no reconstrucción del cuerpo S13 |
+| Beta anterior pública | Web, health y readiness respondieron 200. Preflight 204 para ambos orígenes, cabecera CORS solo para el dominio canónico |
+| Neon en solo lectura | PostgreSQL 18.7 y cuatro migraciones finalizadas sin rollback. El candidato usa las mismas migraciones |
+
+Los resultados reales de modelo se mantienen aparte de la regresión de producto. [Salida primaria y evaluación](../../../docs/evidence/final-web/MANIFIESTO.md)
+
 ## Contrato S04 desde de828ee9
 
 | Comprobación | Resultado |

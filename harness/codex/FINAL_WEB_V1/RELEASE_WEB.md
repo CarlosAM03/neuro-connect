@@ -1,0 +1,38 @@
+# Punto de control y release v1.0.0 Web
+
+## Solicitud consolidada
+
+Se propone aceptar expresamente **G2 por excepción** para la beta académica sintética, adoptar **Groq Free con `openai/gpt-oss-20b`**, aceptar el alcance abreviado de ADR-005 y ratificar **DEC-001** solo en sus términos documentados. El benchmark se conserva como 29/30 y con fallo del runner. El cotejo de los 29 textos encontró sugerencias genéricas y omisiones de énfasis, sin contradicciones críticas en las salidas observables. El spike se hizo con un único modelo, sin ranking empírico, prueba ciega independiente ni otros finalistas. [Evaluación del modelo](../../../docs/ai/MODEL-EVALUATION-WEB.md)
+
+La aprobación debe cubrir la integración del PR #8 en `docs/w02-r1-postgresql18`, la formalización documental posterior en ADR-005, el despliegue de Render y Vercel y el smoke con **máximo tres intentos reales de Groq en total**, incluidos fallos. Se empieza con una generación y se reutiliza el mismo resumen para las demás pruebas. No se vuelve a ejecutar S04, S13 ni el benchmark. La evidencia y actualización documental se integrarán conservando el commit probado como ancestro, sin squash ni rebase. El SHA integrado se registrará aparte.
+
+**Referencia exacta de aplicación** `436f0dd55e88c0c8de67b6a34dc8093f02f10e49`. Se propone desplegar ese mismo SHA probado en ambas plataformas. El HEAD del PR puede sumar documentación y evidencia sin cambiar el código de ese SHA. El nombre previsto es `refs/tags/v1.0.0`, apuntando al SHA de aplicación y creado solo tras G7 y G8 verificados. El README, ADR y evidencias pueden avanzar en la rama de integración sin provocar otro despliegue. Si el HEAD incorpora cambios de ejecución, detener la integración y contrastar el nuevo candidato.
+
+La autorización sigue pendiente. También se requiere introducir `AI_API_KEY` en Render por el apartado Environment, sin compartir el valor en chat. El responsable confirma en Groq Free el saldo actual, Zero Data Retention y facturación deshabilitada. Reservar 10 solicitudes y 60 000 tokens para la etapa productiva. Revisar el saldo después de cada intento autorizado y detener ante 429, estado inseguro o incumplimiento del presupuesto.
+
+## Referencias de recuperación antes de cambiar producción
+
+| Componente | Estado confirmado por lectura el 2 de diciembre de 2026 | Referencia de recuperación |
+|---|---|---|
+| Render Free `neuroconnect-api-academic` | Servicio `srv-dc7tktmq1p3s73elpmr0`, auto-deploy desactivado, Docker, rama `docs/w02-r1-postgresql18` | `dep-dc7up3e8bjmc73culeq0` Live, SHA `5c7d5565f0f05ab92beed5bd3003d62986bbd367` |
+| Vercel Hobby `neuroconnect-academic-web` | Proyecto `prj_crTc02FHJ5wq21mmVbQFuvnEjhAz`, dominio canónico con deploy READY de producción | `dpl_6qfPmmRcGr2RmhxexEF57ZmEd3wo`, SHA `aca6cd929d53f2b3973166848ed01b9349d15306` |
+| Neon Free | Proyecto `misty-rain-57876464`, rama `production`, `neondb`, versión `18.7 (3190d2f)` y 4 de 4 migraciones finalizadas | Conservar la base. La reversión de aplicación no requiere restaurar, revertir migraciones ni borrar datos |
+
+Refrescar esas referencias justo antes de publicar. Render admite rollback por ID si conserva el artefacto, o reconstrucción del SHA anterior con configuración compatible. Vercel Hobby permite Instant Rollback al despliegue inmediatamente anterior. Verificar elegibilidad sin ejecutar el rollback. El respaldo documentado en PG18.7 aislado acredita la técnica de recuperación, no una restauración del entorno productivo. [Rollback Render](https://render.com/docs/rollbacks.md) · [Rollback Vercel](https://vercel.com/docs/instant-rollback)
+
+## Secuencia posterior a la aprobación
+
+1. Registrar autorización y actualizar ADR-005 con la excepción y la evidencia. Confirmar checks del HEAD del PR, ancestro aprobado, ausencia de cambios de ejecución desde `436f0dd` y base esperada. Quitar el estado draft e integrar #8 con comprobación de SHA esperado. Mantener el auto-deploy desactivado.
+2. En Render abrir el servicio existente y confirmar sus variables por nombre. Mantener `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN` y `CORS_ORIGINS`. Para un arranque inicial aislado de Groq usar `AI_PROVIDER=disabled` en el candidato si se necesita. El artefacto anterior espera `AI_PROVIDER=mock`. No aplicar el valor `disabled` a una versión anterior si va a arrancar con él. En el panel usar **Manual Deploy → Deploy a specific commit** y pegar el SHA exacto. El conector básico disponible puede desplegar el último commit, pero carece de parámetro SHA. Usar el panel, CLI autenticada o API con `commitId` para la publicación fijada. [Deploy por SHA en Render](https://render.com/docs/deploys#deploying-a-specific-commit)
+3. Verificar Render Live con ese SHA, arranque NestJS, `migrate deploy` sin migraciones nuevas y HTTP 200 en `/api/v1/health` y `/api/v1/health/ready`. Después de que el responsable haya introducido la clave, activar `AI_PROVIDER=groq`, `AI_MODEL=openai/gpt-oss-20b`, `AI_GROQ_RPM=1`, `AI_GROQ_RPD=25` y `AI_PREVIEW_ENABLED=false`. Agrupar cambios de entorno, verificar si provocan un deploy y volver a fijar el SHA si se aplicó otro. Antes de continuar confirmar readiness, CORS y ausencia de secretos en logs. Verificar disponibilidad autenticada durante el recorrido sintético.
+4. Publicar Flutter Web en el proyecto existente a partir del mismo SHA. Mantener Flutter 3.47.5, raíz `app`, salida `build/web` y `API_BASE_URL=https://neuroconnect-api-academic.onrender.com/api/v1`. Usar el deployment fijado por Git desde la conexión existente si está disponible. El conector Vercel admite `gitSource` o archivos, pero la fuente Git depende del acceso del proyecto. Si no está disponible, preparar un checkout limpio del SHA aprobado y usar el CLI autenticado y vinculado al mismo proyecto con `vercel deploy --prod --skip-domain`. Adjuntar metadatos del SHA de origen y guardar SHA del archivo de build si la plataforma no informa `gitSource.sha`. Validar READY, procedencia y URL de verificación antes de promover al dominio estable. En una publicación por panel o conector que aliasara automáticamente, comprobar el dominio en seguida y revertir si no coincide. [Deploy Git en Vercel](https://vercel.com/docs/git) · [Promoción manual con CLI](https://vercel.com/docs/cli/deploy#skip-domain)
+5. Verificar dominio público sin sesión Vercel, sesión en NeuroConnect, HTTPS, CORS, indicadores de API y ruta de resúmenes. Seguir el [manifiesto de pruebas y capturas](../../../docs/evidence/final-web/MANIFIESTO.md). Registrar IDs de despliegue, SHA, fechas, evidencia y uso real.
+6. Marcar G7/G8 solo con evidencia completa del candidato. Publicar `v1.0.0` apuntando al SHA verificado y actualizar el handoff con los resultados reales.
+
+## Recuperación
+
+Si falla solo IA, en el SHA nuevo usar `AI_PROVIDER=disabled` y verificar readiness y ruta de resúmenes. Si falla un flujo central, recuperar el deploy anterior en Vercel con Instant Rollback. En Render usar Rollback del deploy previo o desplegar el SHA previo con la configuración compatible anterior, incluido `AI_PROVIDER=mock` si se reconstruye el backend pre-IA. Verificar el SHA, alias, health, readiness, CORS y acceso de la beta. Mantener el auto-deploy desactivado. Conservar los datos de Neon aun si la publicación se detiene.
+
+## Estado de entrega
+
+G2 está pendiente de excepción explícita. G7 y G8 están bloqueados por autorización y ejecución. Los IDs anteriores acreditan la beta existente. Aún no existen IDs ni capturas del candidato en producción. [Matriz G0–G8](MATRIZ_ALCANCE.md) · [Pruebas](TESTS.md) · [Informe técnico](INFORME_TECNICO.md) · [Borrador académico](BORRADOR_REPORTE_FINAL.md)

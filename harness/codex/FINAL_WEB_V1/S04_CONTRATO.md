@@ -1,5 +1,9 @@
 # Diagnóstico S04 y contrato interno de salida
 
+## Resultado posterior v3
+
+El responsable ejecutó S04 focalizado sobre `436f0dd` y lo aprobó técnica y cualitativamente. HTTP 200 en 520 ms, 555 tokens de entrada y 109 de salida, 664 en total. Un objetivo activo, cinco seguimientos en 28 días, 75 % y tendencia progresiva. La sugerencia fue pertinente y no clínica. El siguiente benchmark completo registró 29/30, con rechazo controlado de S13. Esta sección sustituye la autorización de S04 prevista en el plan histórico inferior. No volver a ejecutar S04. [Resultados y decisión pendiente](../../../docs/ai/MODEL-EVALUATION-WEB.md)
+
 ## Segunda ejecución real, informada por el responsable
 
 La muestra del candidato `de828ee9` se detuvo en S04. Se observó un HTTP 200 en 677 ms, rechazado con `ungrounded_metric`. Groq contabilizó 408 tokens de entrada y 198 de salida, 606 en total. Se realizó una solicitud y se omitieron S09 y S12. Quedaban 999 solicitudes de un límite de 1 000 y 7 092 tokens en la ventana de 8 000 tokens por minuto. La ventana reportada no acredita el saldo diario de una futura ejecución. El cuerpo rechazado se desconoce.
