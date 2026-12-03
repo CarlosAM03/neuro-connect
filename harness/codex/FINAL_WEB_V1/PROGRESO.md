@@ -16,3 +16,7 @@ Base verificada en GitHub `01768122aed46fbd01b17ad7675a23028a15ce8c` (`docs/w02-
 | P09 | Matriz, informe y borrador listos para revisar. Smoke público final `NOT_RUN` |
 
 Reanudar desde el último `git log --oneline`, contrastar los gates en `MATRIZ_ALCANCE.md` y ejecutar la siguiente prueba en una BD `*_test`. Los resultados históricos de C2 corresponden a PG16 y se conservan en `docs/evidence/avance2/`.
+
+## Continuación desde 91eb512
+
+El PR #8 permanece como rama de integración. El primer benchmark real falló con 3 de 30 respuestas aceptadas y unas 12 800 unidades de consumo reportadas. La continuación corrige falsos positivos, añade controles de cuota y valida el acceso general sin UUID configurados. La muestra real, el benchmark completo y la publicación siguen condicionados a autorización. [Incidencia, corrección y riesgos](CONTINUACION_GROQ.md)

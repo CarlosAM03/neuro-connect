@@ -1,5 +1,24 @@
 # Pruebas reproducibles del cierre Web
 
+## Continuación de Groq desde 91eb512
+
+| Comprobación | Resultado |
+|---|---|
+| Reproducción sobre el adaptador anterior con fetch simulado | FAIL esperado. Rechazó HTTP 200 y `Progreso promedio: 10 %.` con el dato correcto en Analytics |
+| `npm run lint`, `npx tsc --noEmit`, `npm run build`, `npx prisma validate` | PASS |
+| `npm test -- --silent` | PASS, 104/104 en 7 suites. Cifras oficiales, fechas, duraciones, controles de contenido, clasificación de salida, HTTP simulado y de loopback, timeout, cuota y telemetría |
+| `npm run test:e2e` con `TEST_DATABASE_URL` apuntando a `neuroconnect_groq_continuation_test` | PASS, 81/81 en 5 suites. PostgreSQL Docker 18.7 y cuatro migraciones. Se comprueban cuentas anteriores y posteriores a la habilitación, aislamiento, expiración, delegación, revocación, persistencia, reuso, frecuencia y cuota compartida |
+| Imagen backend candidata y arranque local contra `neuroconnect_groq_docker_test` | PASS. Groq deshabilitado, cuatro migraciones desde cero y `/api/v1/health/ready` con estado `ok` y BD accesible |
+| `flutter analyze`, `flutter test` y `flutter build web --release` con el endpoint Render habitual | PASS, 35/35 y análisis limpio. Flutter 3.47.5. El gesto duplicado no repite la petición y un intento FAILED tiene un detalle propio |
+| `npm run audit:gate` | PASS de política. Solo quedan las tres entradas del residual de Prisma asociado a DEC-001 |
+| `npx tsx test/benchmark-groq.ts --plan`, `--sample` y `--full` sin autorización | El plan calculó 7 364 y 73 671 tokens estimados. Los modos con red salieron por bloqueo antes de invocar el proveedor |
+
+La primera regresión del diagnóstico de timeout identificó una diferencia entre `DOMException` y `Error` en Jest. Se ajustó la detección para cubrir ambas representaciones y conservar `transport_error` para fallos de otro tipo. El build Web de la continuación tiene SHA-256 `6f4284b42bf6b7326ad167f18d3492d5dd360e86478b44301bbc05807e65b7ee` en `main.dart.js`. El artefacto contiene la URL de Render y no contiene los marcadores `AI_API_KEY`, `AI_GROQ_RPM`, `api.groq.com`, `DATABASE_URL` o `JWT_SECRET`.
+
+Los resultados remotos del candidato se verifican por SHA en los [checks del PR #8](https://github.com/CarlosAM03/neuro-connect/pull/8/checks). Esta continuación consumió cero llamadas y cero tokens de Groq. El SHA anterior, los despliegues públicos ya verificados y sus respectivas pruebas se conservan como evidencia histórica.
+
+## Evidencia histórica del candidato 91eb512
+
 Ejecutadas el 2 de diciembre de 2026. La regresión usa exclusivamente fixtures sintéticos y PostgreSQL 18.7 en Docker con bases de nombre `*_test`. Render y Vercel solo se consultaron por lectura.
 
 ## Backend y PostgreSQL

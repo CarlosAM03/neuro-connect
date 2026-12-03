@@ -4,15 +4,15 @@ Estados de evidencia para la rama candidata. La evidencia C2 y la beta pública 
 
 | Gate | Estado | Evidencia y pendiente |
 |---|---|---|
-| G0 | PASS | Base remota `0176812`, ancestro C2, ADR-009/010, Dockerfile y handoff presentes |
+| G0 | PASS | Base remota `0176812` y candidato de partida `91eb512` verificados. Se conserva el PR #8, C2, ADR-009/010 y las migraciones |
 | G1 | PASS técnico condicionado | Suites locales verdes. Aviso nuevo de `cross-spawn` corregido con 7.1.0. El gate reconoce exclusivamente DEC-001. Revisión humana pendiente para publicación |
-| G2 | EXTERNAL_BLOCKED | Treinta escenarios preparados. Requiere credencial protegida, Free confirmado y evaluación de respuestas reales |
-| G3 | PASS aislado / EXTERNAL_BLOCKED real | POST autenticado, ciclo de estados y proyección de lectura. Ejecución real contra Groq pendiente de G2 |
+| G2 | FAIL histórico / EXTERNAL_BLOCKED candidato | Primera corrida 3/30 aceptadas. Regresión del falso positivo simulada. Próxima muestra y benchmark completo requieren autorizaciones separadas |
+| G3 | PASS aislado / EXTERNAL_BLOCKED real | POST autenticado para cuentas anteriores y posteriores a la habilitación. Persistencia, rechazo seguro, reporte determinista, reutilización y límites compartidos probados localmente |
 | G4 | PASS local | Flutter ofrece generación por cuenta habilitada y lectura de propietario/acompañante. Validación pública pendiente |
 | G5 | PASS aislado | Fixtures A, B y C con permisos, expiración, revocación y auditoría. Ver pruebas |
 | G6 | PASS local | PG18.7, Docker, recuperación y Flutter Web. Comandos y CI por revisión en [TESTS.md](TESTS.md) |
-| G7 | BLOCKED | Revisión del candidato y benchmark previos a los cambios de despliegue |
-| G8 | BLOCKED | Recorrido público con dos cuentas sintéticas, evidencia y aceptación posterior al deploy |
+| G7 | BLOCKED | Revisión del candidato, benchmark y autorización explícita de despliegue. La infraestructura sigue en la revisión anterior |
+| G8 | BLOCKED | Recorrido público con dos cuentas sintéticas, evidencia y aceptación posterior al deploy. Sin capturas ni registros productivos del candidato |
 
 | Requisito del enunciado | Rutas y vistas | Prueba o evidencia |
 |---|---|---|
