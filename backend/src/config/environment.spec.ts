@@ -6,11 +6,18 @@ describe('environment', () => {
     JWT_EXPIRES_IN: '8h',
     CORS_ORIGINS: 'http://localhost:5173',
   };
-  it('defaults preview off and supports only credential-free mock during Avance 1', () => {
+  it('defaults preview off and keeps the legacy production setting inactive', () => {
     expect(validateEnvironment(valid)).toMatchObject({
       AI_PREVIEW_ENABLED: false,
       AI_PROVIDER: 'mock',
     });
+    expect(
+      validateEnvironment({
+        ...valid,
+        NODE_ENV: 'production',
+        AI_PROVIDER: 'mock',
+      }).AI_PROVIDER,
+    ).toBe('disabled');
     expect(
       validateEnvironment({ ...valid, AI_PREVIEW_ENABLED: 'true' })
         .AI_PREVIEW_ENABLED,
@@ -26,7 +33,27 @@ describe('environment', () => {
     ).toThrow('AI_PREVIEW_ENABLED');
     expect(() =>
       validateEnvironment({ ...valid, AI_PROVIDER: 'real-provider' }),
-    ).toThrow('Only AI_PROVIDER=mock');
+    ).toThrow('Invalid AI_PROVIDER');
+  });
+  it('requires the approved model, a credential and bounded shared quota for Groq', () => {
+    const groq = { ...valid, NODE_ENV: 'production', AI_PROVIDER: 'groq' };
+    expect(() => validateEnvironment(groq)).toThrow('AI_API_KEY');
+    const keyed = { ...groq, AI_API_KEY: 'test-fixture' };
+    expect(() => validateEnvironment({ ...keyed, AI_MODEL: 'other' })).toThrow(
+      'AI_MODEL',
+    );
+    expect(validateEnvironment(keyed)).toMatchObject({
+      AI_PROVIDER: 'groq',
+      AI_MODEL: 'openai/gpt-oss-20b',
+      AI_GROQ_RPM: 1,
+      AI_GROQ_RPD: 25,
+    });
+    expect(() => validateEnvironment({ ...keyed, AI_GROQ_RPM: '31' })).toThrow(
+      'AI_GROQ_RPM',
+    );
+    expect(() => validateEnvironment({ ...keyed, AI_GROQ_RPD: '991' })).toThrow(
+      'AI_GROQ_RPD',
+    );
   });
   it('fails closed without critical configuration', () => {
     expect(() => validateEnvironment({})).toThrow('Missing DATABASE_URL');

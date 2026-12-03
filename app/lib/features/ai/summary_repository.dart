@@ -21,6 +21,16 @@ class SummaryRepository {
   String base(String? owner) => owner == null
       ? '/ai/summaries'
       : '/support-network/owners/$owner/summaries';
+  Future<bool> generationAvailable() async =>
+      (await api.dio.get<Map<String, dynamic>>('${base(null)}/availability'))
+          .data?['available'] ==
+      true;
+  Future<SummaryRecord> generate() async => SummaryRecord.fromJson(
+    (await api.dio.post<Map<String, dynamic>>(
+      base(null),
+      data: {'syntheticDataConfirmed': true},
+    )).data!,
+  );
   Future<List<SummaryRecord>> list(String? owner) async =>
       (await api.dio.get<List<dynamic>>(base(owner))).data!
           .map((j) => SummaryRecord.fromJson(j as Map<String, dynamic>))
@@ -34,6 +44,12 @@ class SummaryRepository {
 final summaryRepositoryProvider = Provider(
   (ref) => SummaryRepository(ref.watch(apiClientProvider)),
 );
+final summaryGenerationAvailableProvider = FutureProvider.autoDispose<bool>((
+  ref,
+) {
+  if (ref.watch(sessionProvider).asData?.value == null) return false;
+  return ref.watch(summaryRepositoryProvider).generationAvailable();
+}, retry: (_, _) => null);
 final summariesProvider = FutureProvider.autoDispose
     .family<List<SummaryRecord>, String?>((ref, owner) {
       if (ref.watch(sessionProvider).asData?.value == null) {

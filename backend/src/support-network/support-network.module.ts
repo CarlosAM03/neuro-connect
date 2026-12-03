@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   Module,
   Param,
@@ -162,6 +163,7 @@ class SupportNetworkController {
     return this.network.progress(u.id, owner, goal);
   }
   @Get('owners/:ownerId/summaries')
+  @Header('Cache-Control', 'no-store')
   @ApiOkResponse({
     description:
       'VIEW_SUMMARIES; only COMPLETED summaries, no snapshots or provider internals.',
@@ -174,6 +176,7 @@ class SupportNetworkController {
     return this.network.summaries(u.id, owner);
   }
   @Get('owners/:ownerId/summaries/:summaryId')
+  @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: SummaryReadResponse })
   summary(
     @CurrentUser() u: SafeUser,

@@ -4120,3 +4120,11 @@ Capacidad general
 # 208. Filosofía de integración IA v1.0.0
 
 > **NeuroConnect no delega decisiones a la inteligencia artificial: el sistema calcula primero hechos verificables, reduce esos hechos a un contexto mínimo y controlado, y utiliza un modelo generativo intercambiable únicamente para convertirlos en una explicación comprensible. El modelo definitivo será seleccionado mediante evidencia específica del caso de uso, no por popularidad ni capacidad general.**
+
+## Decisión final para v1.0.0 Web — 2 de diciembre de 2026
+
+El responsable aprobó **Groq Free con `openai/gpt-oss-20b`** para la beta académica Web con datos sintéticos. El alcance de W06 permanece vigente. Analytics calcula las métricas, el contrato v3 selecciona referencias, interpretación y recomendación, y NestJS verifica la evidencia e inserta los valores oficiales.
+
+Se acepta **G2 por excepción** para el SHA `436f0dd55e88c0c8de67b6a34dc8093f02f10e49`. S04 v3 focalizado pasó. El benchmark completo registró 29/30 aceptadas (96,67 %), p50/p95 de 429/595 ms y 20 474 tokens. S13 permanece como rechazo `ungrounded_metric`, con causa exacta desconocida. El runner conserva ese fallo.
+
+Se aprobó el protocolo abreviado para esta entrega por la cuota gratuita, el plazo y el alcance académico. Ocho alternativas se evaluaron documentalmente. Solo GPT-OSS 20B tuvo benchmark de API y spike operativo. La revisión de las salidas aceptadas se cotejó con fixtures y careció de una evaluación ciega independiente. Los demás finalistas carecen de resultados empíricos. Se preservan las ponderaciones y el protocolo original como referencia. [Evaluación y evidencia](../ai/MODEL-EVALUATION-WEB.md)

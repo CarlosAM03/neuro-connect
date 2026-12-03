@@ -1,0 +1,1 @@
+{"fixture":"S13","calls":"3 mocked, 0 real","excludedTitleAndEmail":true,"rejected":["metricRefs.unknown_key","interpretation.evidence_mismatch"],"nextOutput":"accepted","providerTelemetry":{"ungrounded_metric":2,"accepted":1}}

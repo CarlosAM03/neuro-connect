@@ -1,32 +1,46 @@
 import {
+  Body,
   Controller,
   Get,
+  Header,
   Param,
   ParseUUIDPipe,
   Post,
-  ServiceUnavailableException,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiOkResponse,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { CurrentUser, SafeUser } from '../auth/auth.guard';
 import { AiSummaryService } from './ai-summary.service';
-import { SummaryReadResponse } from './summary-read.dto';
+import {
+  GenerateSummaryDto,
+  SummaryGenerationAvailability,
+  SummaryReadResponse,
+} from './summary-read.dto';
 
-@ApiTags('AI summaries — generation unavailable')
+@ApiTags('AI summaries')
 @ApiBearerAuth()
 @Controller('ai/summaries')
 export class SummaryReadController {
   constructor(private readonly summaries: AiSummaryService) {}
   @Get()
+  @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: [SummaryReadResponse] })
   list(@CurrentUser() user: SafeUser) {
     return this.summaries.list(user.id);
   }
+  @Get('availability')
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: SummaryGenerationAvailability })
+  availability() {
+    return { available: this.summaries.generationAvailable() };
+  }
   @Get(':summaryId')
+  @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: SummaryReadResponse })
   detail(
     @CurrentUser() user: SafeUser,
@@ -35,13 +49,19 @@ export class SummaryReadController {
     return this.summaries.detail(user.id, id);
   }
   @Post()
+  @Header('Cache-Control', 'no-store')
+  @ApiCreatedResponse({ type: SummaryReadResponse })
+  @ApiResponse({
+    status: 400,
+    description: 'Synthetic data confirmation required',
+  })
+  @ApiResponse({ status: 409, description: 'Generation already in progress' })
+  @ApiResponse({ status: 429, description: 'Generation rate limited' })
   @ApiResponse({
     status: 503,
-    description: 'No real provider configured; nothing generated or persisted.',
+    description: 'Generation disabled or provider unavailable',
   })
-  generate() {
-    throw new ServiceUnavailableException(
-      'Resúmenes generados por IA aún no disponibles',
-    );
+  generate(@CurrentUser() user: SafeUser, @Body() body: GenerateSummaryDto) {
+    return this.summaries.generate(user.id, body.syntheticDataConfirmed);
   }
 }
