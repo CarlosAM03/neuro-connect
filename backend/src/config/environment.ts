@@ -50,26 +50,16 @@ export function validateEnvironment(env: Record<string, unknown>) {
       ? 'disabled'
       : configuredProvider;
   const model = env.AI_MODEL ?? GROQ_MODEL;
-  const owners = String(env.AI_SYNTHETIC_OWNER_IDS ?? '')
-    .split(',')
-    .map((value) => value.trim().toLowerCase())
-    .filter(Boolean);
+  const groqRpm = Number(env.AI_GROQ_RPM ?? 1);
+  const groqRpd = Number(env.AI_GROQ_RPD ?? 25);
   if (provider === 'groq') {
     if (model !== GROQ_MODEL) throw new Error('Invalid AI_MODEL for Groq');
     if (typeof env.AI_API_KEY !== 'string' || !/^\S+$/.test(env.AI_API_KEY))
       throw new Error('Missing or invalid AI_API_KEY');
-    if (
-      !owners.length ||
-      owners.some(
-        (id) =>
-          !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
-            id,
-          ),
-      )
-    )
-      throw new Error(
-        'AI_SYNTHETIC_OWNER_IDS must contain synthetic account UUIDs',
-      );
+    if (!Number.isInteger(groqRpm) || groqRpm < 1 || groqRpm > 30)
+      throw new Error('AI_GROQ_RPM must be between 1 and 30');
+    if (!Number.isInteger(groqRpd) || groqRpd < 1 || groqRpd > 990)
+      throw new Error('AI_GROQ_RPD must be between 1 and 990');
   }
   return {
     ...env,
@@ -77,6 +67,7 @@ export function validateEnvironment(env: Record<string, unknown>) {
     AI_PREVIEW_ENABLED: String(preview) === 'true',
     AI_PROVIDER: provider,
     AI_MODEL: model,
-    AI_SYNTHETIC_OWNER_IDS: owners,
+    AI_GROQ_RPM: groqRpm,
+    AI_GROQ_RPD: groqRpd,
   };
 }

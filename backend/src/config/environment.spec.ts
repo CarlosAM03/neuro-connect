@@ -35,20 +35,25 @@ describe('environment', () => {
       validateEnvironment({ ...valid, AI_PROVIDER: 'real-provider' }),
     ).toThrow('Invalid AI_PROVIDER');
   });
-  it('requires the approved model, a credential and synthetic owner IDs for Groq', () => {
+  it('requires the approved model, a credential and bounded shared quota for Groq', () => {
     const groq = { ...valid, NODE_ENV: 'production', AI_PROVIDER: 'groq' };
     expect(() => validateEnvironment(groq)).toThrow('AI_API_KEY');
     const keyed = { ...groq, AI_API_KEY: 'test-fixture' };
     expect(() => validateEnvironment({ ...keyed, AI_MODEL: 'other' })).toThrow(
       'AI_MODEL',
     );
-    expect(() => validateEnvironment(keyed)).toThrow('AI_SYNTHETIC_OWNER_IDS');
-    expect(
-      validateEnvironment({
-        ...keyed,
-        AI_SYNTHETIC_OWNER_IDS: '11111111-1111-4111-8111-111111111111',
-      }),
-    ).toMatchObject({ AI_PROVIDER: 'groq', AI_MODEL: 'openai/gpt-oss-20b' });
+    expect(validateEnvironment(keyed)).toMatchObject({
+      AI_PROVIDER: 'groq',
+      AI_MODEL: 'openai/gpt-oss-20b',
+      AI_GROQ_RPM: 1,
+      AI_GROQ_RPD: 25,
+    });
+    expect(() => validateEnvironment({ ...keyed, AI_GROQ_RPM: '31' })).toThrow(
+      'AI_GROQ_RPM',
+    );
+    expect(() => validateEnvironment({ ...keyed, AI_GROQ_RPD: '991' })).toThrow(
+      'AI_GROQ_RPD',
+    );
   });
   it('fails closed without critical configuration', () => {
     expect(() => validateEnvironment({})).toThrow('Missing DATABASE_URL');

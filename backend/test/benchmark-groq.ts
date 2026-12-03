@@ -5,7 +5,11 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { GROQ_MODEL } from '../src/ai/ai.provider';
-import { GroqAiProvider } from '../src/ai/groq-ai.provider';
+import { GroqAiProvider, GroqFailure } from '../src/ai/groq-ai.provider';
+import {
+  GROQ_MAX_ESTIMATED_TOKENS,
+  GROQ_PUBLIC_REQUEST_RESERVE,
+} from '../src/ai/groq-quota';
 import {
   GoalSummaryContext,
   SummaryContext,
@@ -66,14 +70,10 @@ function buildContext(fixture: Fixture): SummaryContext {
 }
 
 async function benchmark() {
-  const key = process.env.AI_API_KEY;
-  if (
-    process.env.GROQ_FREE_CONFIRMED !== 'true' ||
-    !key ||
-    !/^\S+$/.test(key)
-  ) {
+  const [mode, extra] = process.argv.slice(2);
+  if (extra || !['--plan', '--sample', '--full'].includes(mode)) {
     console.error(
-      'EXTERNAL_BLOCKED: confirma Groq Free y configura AI_API_KEY por un canal seguro.',
+      'EXTERNAL_BLOCKED: selecciona --plan para estimar sin red, o el modo explícitamente autorizado.',
     );
     process.exitCode = 2;
     return;
@@ -81,46 +81,137 @@ async function benchmark() {
   const fixtures = JSON.parse(
     await readFile(join(__dirname, 'fixtures/summary-benchmark.json'), 'utf8'),
   ) as Fixture[];
-  const provider = new GroqAiProvider(
+  const sample = fixtures.filter(({ id }) =>
+    ['S04', 'S09', 'S12'].includes(id),
+  );
+  if (
+    sample.length !== 3 ||
+    fixtures.length !== 30 ||
+    new Set(fixtures.map(({ id }) => id)).size !== 30
+  )
+    throw new Error('Invalid synthetic fixture inventory');
+  const key = process.env.AI_API_KEY;
+  class BenchmarkProvider extends GroqAiProvider {
+    protected override report() {
+      // The runner emits one aggregate and an outcome per synthetic case.
+    }
+  }
+  const provider = new BenchmarkProvider(
     new ConfigService({
       AI_API_KEY: key,
       AI_MODEL: GROQ_MODEL,
     }),
   );
+  const period = {
+    start: new Date('2026-11-04Z'),
+    end: new Date('2026-12-02Z'),
+  };
+  const reservedTokens =
+    GROQ_PUBLIC_REQUEST_RESERVE * GROQ_MAX_ESTIMATED_TOKENS;
+  const plan = (rows: Fixture[]) => ({
+    cases: rows.map(({ id }) => id),
+    estimatedTokens: rows.reduce(
+      (total, row) =>
+        total + provider.estimateTokens(buildContext(row), period),
+      0,
+    ),
+    reservedRequests: GROQ_PUBLIC_REQUEST_RESERVE,
+    reservedTokens,
+  });
+  if (mode === '--plan') {
+    console.log(JSON.stringify({ sample: plan(sample), full: plan(fixtures) }));
+    return;
+  }
+  const selected = mode === '--sample' ? sample : fixtures;
+  const budget = plan(selected);
+  const approved =
+    mode === '--sample'
+      ? process.env.GROQ_SAMPLE_AUTHORIZED
+      : process.env.GROQ_FULL_AUTHORIZED;
+  if (
+    approved !== 'true' ||
+    process.env.GROQ_FREE_CONFIRMED !== 'true' ||
+    !key ||
+    !/^\S+$/.test(key)
+  ) {
+    console.error(
+      'EXTERNAL_BLOCKED: falta autorización del modo, confirmación Free o credencial protegida.',
+    );
+    process.exitCode = 2;
+    return;
+  }
+  const requests = Number(process.env.GROQ_PRECHECK_REMAINING_REQUESTS);
+  const dailyTokens = Number(process.env.GROQ_PRECHECK_REMAINING_DAILY_TOKENS);
+  if (
+    !Number.isSafeInteger(requests) ||
+    requests < selected.length + budget.reservedRequests ||
+    !Number.isSafeInteger(dailyTokens) ||
+    dailyTokens < budget.estimatedTokens + budget.reservedTokens
+  ) {
+    console.error(
+      'EXTERNAL_BLOCKED: verifica cuota diaria efectiva y margen reservado antes de la corrida.',
+    );
+    process.exitCode = 2;
+    return;
+  }
   const latencies: number[] = [];
-  let failures = 0;
-  for (const [index, fixture] of fixtures.entries()) {
-    if (index > 0) await delay(6000);
+  const acceptedLatencies: number[] = [];
+  let evaluated = 0;
+  for (const [index, fixture] of selected.entries()) {
+    if (index > 0) await delay(60_000);
     const start = performance.now();
+    const attempts = provider.telemetry().attempts;
+    evaluated++;
     try {
-      const result = await provider.generateSummary(buildContext(fixture));
+      const result = await provider.generateSummary(
+        buildContext(fixture),
+        period,
+      );
       const latencyMs = Math.round(performance.now() - start);
       latencies.push(latencyMs);
+      acceptedLatencies.push(latencyMs);
       console.log(JSON.stringify({ id: fixture.id, latencyMs, ...result }));
-    } catch {
-      failures++;
+    } catch (error) {
+      const latencyMs = Math.round(performance.now() - start);
+      if (provider.telemetry().attempts > attempts) latencies.push(latencyMs);
       console.log(
         JSON.stringify({
           id: fixture.id,
           status: 'FAILED',
-          latencyMs: Math.round(performance.now() - start),
+          latencyMs,
+          reason:
+            error instanceof GroqFailure ? error.reason : 'internal_error',
+          httpStatus: error instanceof GroqFailure ? error.status : undefined,
         }),
       );
+      if (
+        !(error instanceof GroqFailure) ||
+        error.status === 429 ||
+        error.reason === 'quota_paused' ||
+        mode === '--sample'
+      )
+        break;
     }
   }
-  latencies.sort((a, b) => a - b);
-  const percentile = (q: number) =>
-    latencies[Math.ceil(latencies.length * q) - 1] ?? null;
+  const percentile = (values: number[], q: number) =>
+    [...values].sort((a, b) => a - b)[Math.ceil(values.length * q) - 1] ?? null;
   console.log(
     JSON.stringify({
       model: GROQ_MODEL,
-      successful: latencies.length,
-      failures,
-      p50Ms: percentile(0.5),
-      p95Ms: percentile(0.95),
+      successful: acceptedLatencies.length,
+      failures: evaluated - acceptedLatencies.length,
+      skipped: selected.length - evaluated,
+      p50Ms: percentile(latencies, 0.5),
+      p95Ms: percentile(latencies, 0.95),
+      acceptedP50Ms: percentile(acceptedLatencies, 0.5),
+      acceptedP95Ms: percentile(acceptedLatencies, 0.95),
+      totals: provider.telemetry(),
     }),
   );
-  if (failures || (percentile(0.95) ?? Infinity) >= 15_000)
+  if (
+    acceptedLatencies.length !== selected.length ||
+    (percentile(latencies, 0.95) ?? Infinity) >= 15_000
+  )
     process.exitCode = 1;
 }
 

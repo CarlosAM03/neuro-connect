@@ -11,13 +11,14 @@ import {
   GeneratedSummary,
   GROQ_MODEL,
 } from '../../src/ai/ai.provider';
+import { GroqFailure } from '../../src/ai/groq-ai.provider';
 
 describe('Summary lifecycle and delegated reads on synthetic PostgreSQL fixtures', () => {
   let app: INestApplication, db: PrismaService, relation: string;
   const users: string[] = [],
     tokens: string[] = [],
     summaries: string[] = [];
-  const emails = ['a', 'b', 'c'].map(
+  const emails = ['a', 'b', 'c', 'd'].map(
     (x) => `summary-${x}-${randomUUID()}@example.com`,
   );
   const http = () => request(app.getHttpServer());
@@ -31,6 +32,45 @@ describe('Summary lifecycle and delegated reads on synthetic PostgreSQL fixtures
     model: GROQ_MODEL,
     content: 'Respuesta de proveedor simulado para test aislado.',
   };
+  async function register(email: string) {
+    const user = await http()
+      .post('/api/v1/auth/register')
+      .send({
+        email,
+        displayName: 'Synthetic fixture',
+        password: 'synthetic-test-only-2026',
+      })
+      .expect(201);
+    users.push(user.body.id);
+    const login = await http()
+      .post('/api/v1/auth/login')
+      .send({
+        email,
+        password: 'synthetic-test-only-2026',
+      })
+      .expect(200);
+    tokens.push(login.body.accessToken);
+  }
+
+  async function goalWithHistory(owner: number, progressValues = [10, 20]) {
+    const goal = await http()
+      .post('/api/v1/goals')
+      .set(header(owner))
+      .send({ title: 'Seguimiento ficticio, no enviar a Groq' })
+      .expect(201);
+    for (const progress of progressValues)
+      await http()
+        .post(`/api/v1/goals/${goal.body.id}/check-ins`)
+        .set(header(owner))
+        .send({
+          progress,
+          difficulty: 2,
+          completion: 'PARTIAL',
+          notes: 'NOTA_SINTETICA',
+        })
+        .expect(201);
+    return goal.body.id as string;
+  }
   beforeAll(async () => {
     if (process.env.DATABASE_URL !== process.env.TEST_DATABASE_URL)
       throw new Error('Separate test DB required');
@@ -44,22 +84,7 @@ describe('Summary lifecycle and delegated reads on synthetic PostgreSQL fixtures
     configureApp(app);
     await app.init();
     db = app.get(PrismaService);
-    for (const email of emails) {
-      const user = await http()
-        .post('/api/v1/auth/register')
-        .send({
-          email,
-          displayName: 'Synthetic fixture',
-          password: 'synthetic-test-only-2026',
-        })
-        .expect(201);
-      users.push(user.body.id);
-      const login = await http()
-        .post('/api/v1/auth/login')
-        .send({ email, password: 'synthetic-test-only-2026' })
-        .expect(200);
-      tokens.push(login.body.accessToken);
-    }
+    for (const email of emails.slice(0, 3)) await register(email);
     for (const status of ['COMPLETED', 'PENDING', 'FAILED'] as const) {
       const row = await db.aISummary.create({
         data: {
@@ -99,6 +124,7 @@ describe('Summary lifecycle and delegated reads on synthetic PostgreSQL fixtures
     await http().get(ownerPath).expect(401);
     await http().get(shared()).expect(401);
     await http().post(ownerPath).send({}).expect(401);
+    await http().get(`${ownerPath}/availability`).expect(401);
   });
   it('owner sees their lifecycle history with a strict projection and isolated detail', async () => {
     const list = (await http().get(ownerPath).set(header()).expect(200)).body;
@@ -184,20 +210,48 @@ describe('Summary lifecycle and delegated reads on synthetic PostgreSQL fixtures
   it('serializes generation across requests and persists the minimized snapshot', async () => {
     const config = app.get(ConfigService);
     const get = config.get.bind(config);
+    let dailyLimit = 25;
     jest.spyOn(config, 'get').mockImplementation((key: string) => {
       if (key === 'AI_PROVIDER') return 'groq';
-      if (key === 'AI_SYNTHETIC_OWNER_IDS') return [users[0]];
+      if (key === 'AI_GROQ_RPD') return dailyLimit;
       return get(key);
     });
+    await register(emails[3]);
     await http()
       .get(`${ownerPath}/availability`)
       .set(header())
       .expect(200, { available: true });
     await http()
       .get(`${ownerPath}/availability`)
-      .set(header(1))
-      .expect(200, { available: false });
-    await http().post(ownerPath).set(header(1)).send(consent).expect(503);
+      .set(header(3))
+      .expect(200, { available: true });
+    const withoutGoals = await http()
+      .post(ownerPath)
+      .set(header(3))
+      .send(consent)
+      .expect(201);
+    expect(withoutGoals.body.content).toContain(
+      'Reporte de seguimiento sin IA',
+    );
+    const reusedFallback = await http()
+      .post(ownerPath)
+      .set(header(3))
+      .send(consent)
+      .expect(201);
+    expect(reusedFallback.body.id).toBe(withoutGoals.body.id);
+    expect(
+      await db.aISummary.findUniqueOrThrow({
+        where: { id: withoutGoals.body.id },
+      }),
+    ).toMatchObject({
+      provider: 'deterministic',
+      model: null,
+      status: 'COMPLETED',
+    });
+    await http()
+      .get(`${ownerPath}/${withoutGoals.body.id}`)
+      .set(header())
+      .expect(404);
     await http()
       .post(ownerPath)
       .set(header(1))
@@ -212,6 +266,21 @@ describe('Summary lifecycle and delegated reads on synthetic PostgreSQL fixtures
       where: { id: summaries[1] },
       data: { createdAt: new Date(0) },
     });
+    const ownerGoal = await goalWithHistory(0);
+    await goalWithHistory(3);
+    await db.aISummary.update({
+      where: { id: withoutGoals.body.id },
+      data: { createdAt: new Date(0) },
+    });
+    expect(generateSummary).not.toHaveBeenCalled();
+    await goalWithHistory(1, [10]);
+    const insufficient = await http()
+      .post(ownerPath)
+      .set(header(1))
+      .send(consent)
+      .expect(201);
+    expect(insufficient.body.content).toContain('sin historial suficiente');
+    expect(generateSummary).not.toHaveBeenCalled();
 
     let finish!: (summary: GeneratedSummary) => void;
     let entered!: () => void;
@@ -245,11 +314,18 @@ describe('Summary lifecycle and delegated reads on synthetic PostgreSQL fixtures
       });
       pendingId = row.id;
       expect(row.inputSnapshot).toMatchObject({
-        promptVersion: 'web-v1-metrics-1',
-        metrics: { totalGoals: 0, goals: [] },
+        promptVersion: 'web-v1-metrics-2',
+        metrics: {
+          totalGoals: 1,
+          goals: [{ progress: 20, insufficientHistory: false }],
+        },
       });
+      expect(JSON.stringify(row.inputSnapshot)).not.toMatch(
+        /Seguimiento ficticio|NOTA_SINTETICA|example.com/,
+      );
       expect(row.content).toBeNull();
       await http().post(ownerPath).set(header()).send(consent).expect(409);
+      await http().post(ownerPath).set(header(3)).send(consent).expect(429);
       await http().get(`${shared()}/${pendingId}`).set(header(1)).expect(404);
     } finally {
       finish(result);
@@ -265,18 +341,45 @@ describe('Summary lifecycle and delegated reads on synthetic PostgreSQL fixtures
     expect(response.body).not.toHaveProperty('inputSnapshot');
     expect(generateSummary).toHaveBeenCalledTimes(1);
     await http().get(`${ownerPath}/${pendingId}`).set(header()).expect(200);
+    const reused = await http()
+      .post(ownerPath)
+      .set(header())
+      .send(consent)
+      .expect(201);
+    expect(reused.body.id).toBe(pendingId);
+    expect(generateSummary).toHaveBeenCalledTimes(1);
+    await http()
+      .post('/api/v1/goals')
+      .set(header())
+      .send({ title: 'Otro objetivo ficticio' })
+      .expect(201);
     await http().post(ownerPath).set(header()).send(consent).expect(429);
+    await db.aISummary.update({
+      where: { id: pendingId },
+      data: { createdAt: new Date(Date.now() - 61_000) },
+    });
+    dailyLimit = 1;
+    await http().post(ownerPath).set(header(3)).send(consent).expect(429);
+    dailyLimit = 25;
+    generateSummary.mockResolvedValueOnce(result);
+    const newOwner = await http()
+      .post(ownerPath)
+      .set(header(3))
+      .send(consent)
+      .expect(201);
+    expect(newOwner.body.status).toBe('COMPLETED');
+    expect(newOwner.body.id).not.toBe(pendingId);
+    await http().get(`${ownerPath}/${pendingId}`).set(header(3)).expect(404);
+    await http()
+      .get(`${ownerPath}/${newOwner.body.id}`)
+      .set(header())
+      .expect(404);
+    const newHistory = await http().get(ownerPath).set(header(3)).expect(200);
+    expect(newHistory.body).toHaveLength(2);
 
     const support = '/api/v1/support-network';
     const relationship = `${support}/relationships/${relation}`;
     const progressRoute = `${support}/owners/${users[0]}/goals`;
-    const ownerGoal = (
-      await http()
-        .post('/api/v1/goals')
-        .set(header())
-        .send({ title: 'Actividad ficticia A' })
-        .expect(201)
-    ).body.id;
     await http()
       .post('/api/v1/goals')
       .set(header(1))
@@ -324,7 +427,7 @@ describe('Summary lifecycle and delegated reads on synthetic PostgreSQL fixtures
   it('clears stale jobs and records a sanitized FAILED when the provider fails', async () => {
     const where = { userId: users[0], provider: 'groq' };
     await db.aISummary.updateMany({
-      where,
+      where: { provider: 'groq', userId: { in: users } },
       data: { createdAt: new Date(0) },
     });
     const stale = await db.aISummary.create({
@@ -359,5 +462,27 @@ describe('Summary lifecycle and delegated reads on synthetic PostgreSQL fixtures
       model: GROQ_MODEL,
     });
     await http().get(`${shared()}/${row.id}`).set(header(1)).expect(404);
+  });
+
+  it('returns a failed attempt for unsafe generation while the module stays available', async () => {
+    await db.aISummary.updateMany({
+      where: { provider: 'groq', userId: { in: users } },
+      data: { createdAt: new Date(0) },
+    });
+    generateSummary.mockRejectedValueOnce(new GroqFailure('unsafe_text', 200));
+    const attempt = await http()
+      .post(ownerPath)
+      .set(header())
+      .send(consent)
+      .expect(201);
+    expect(attempt.body).toMatchObject({ status: 'FAILED', content: null });
+    await http()
+      .get(`${ownerPath}/availability`)
+      .set(header())
+      .expect(200, { available: true });
+    await http()
+      .get(`${shared()}/${attempt.body.id}`)
+      .set(header(1))
+      .expect(404);
   });
 });

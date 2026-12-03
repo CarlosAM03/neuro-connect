@@ -36,8 +36,8 @@ export class SummaryReadController {
   @Get('availability')
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: SummaryGenerationAvailability })
-  availability(@CurrentUser() user: SafeUser) {
-    return { available: this.summaries.generationAvailable(user.id) };
+  availability() {
+    return { available: this.summaries.generationAvailable() };
   }
   @Get(':summaryId')
   @Header('Cache-Control', 'no-store')
