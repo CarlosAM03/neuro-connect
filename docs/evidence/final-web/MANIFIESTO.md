@@ -67,3 +67,9 @@ ORDER BY "occurredAt";
 ```
 
 Esperar `COMPLETED`, `groq`, `openai/gpt-oss-20b`, versión `web-v1-metrics-3`, contenido presente y los eventos `SUPPORT_RELATIONSHIP_CREATED`, `SUPPORT_PERMISSIONS_UPDATED` y `SUPPORT_RELATIONSHIP_REVOKED`. El reporte determinista se verifica por separado con proveedor `deterministic` y modelo nulo.
+
+### Evidencia de publicación del candidato
+
+| Captura | Fecha y entorno | SHA | Resultado observado |
+|---|---|---|---|
+| [E01-render-live.png](capturas/E01-render-live.png) | 2026-12-02, Tijuana, Render producción | `436f0dd55e88c0c8de67b6a34dc8093f02f10e49` | Deploy `dep-dc8fdtmc6qcc73es64i0` Live. Logs con cuatro migraciones, cero pendientes y arranque de NestJS. [Verificación HTTP](http-sanitizado.json) |
