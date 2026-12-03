@@ -96,6 +96,7 @@ const unsupportedQuantity =
 const normalizeFact = (value: string) =>
   value
     .toLowerCase()
+    .replace(/\bpor\s+ciento\b/gu, '%')
     .replace(/\s+/g, '')
     .replace(/(\d),(\d)/g, '$1.$2');
 
@@ -135,9 +136,15 @@ export function validateNarrative(
       rendered.push(`${fact.label}: ${fact.value}.`);
       continue;
     }
-    const canonical = exactFacts.get(
-      normalizeFact(sentence.replace(/\.$/u, '')),
-    );
+    const clause = sentence.replace(/\.$/u, '');
+    const labelledClaim =
+      /^(?:(?:el|la|los|las|tu|tus)\s+)?(.+?)\s+(?:es|son|fue|fueron)\s+(?:(?:de|del)\s+)?(.+)$/iu.exec(
+        clause,
+      );
+    const factKey = labelledClaim
+      ? `${labelledClaim[1]}: ${labelledClaim[2]}`
+      : clause;
+    const canonical = exactFacts.get(normalizeFact(factKey));
     if (canonical) {
       rendered.push(`${canonical}.`);
       continue;
