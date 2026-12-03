@@ -1,0 +1,42 @@
+{
+  "render": {
+    "deploymentId": "dep-dc8fdtmc6qcc73es64i0",
+    "sha": "436f0dd55e88c0c8de67b6a34dc8093f02f10e49",
+    "status": "live",
+    "finishedAt": "2026-12-03T05:00:03.284411Z",
+    "migrationsFound": 4,
+    "pendingMigrations": 0,
+    "nestStarted": true
+  },
+  "https": [
+    {
+      "path": "/api/v1/health",
+      "status": 200,
+      "body": {
+        "status": "ok"
+      }
+    },
+    {
+      "path": "/api/v1/health/ready",
+      "status": 200,
+      "body": {
+        "status": "ok",
+        "database": "reachable"
+      }
+    },
+    {
+      "status": 204,
+      "allowedOrigin": "https://neuroconnect-academic-web.vercel.app",
+      "method": "OPTIONS",
+      "path": "/api/v1/ai/summaries",
+      "origin": "https://neuroconnect-academic-web.vercel.app"
+    }
+  ],
+  "vercel": {
+    "productionState": "BUILDING",
+    "previewState": "READY",
+    "previewId": "dpl_DFTFZkG61Zq4kZqfgQotgvHvTtSr",
+    "productionId": "dpl_GHMqBtm35r7VLVUJ4WPWx5rdF7tZ",
+    "sourceSha": "436f0dd55e88c0c8de67b6a34dc8093f02f10e49"
+  }
+}

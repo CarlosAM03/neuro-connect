@@ -1,3 +1,5 @@
+import { GROQ_MODEL } from '../ai/ai.provider';
+
 export function validateEnvironment(env: Record<string, unknown>) {
   for (const key of [
     'DATABASE_URL',
@@ -31,13 +33,41 @@ export function validateEnvironment(env: Record<string, unknown>) {
   const preview = env.AI_PREVIEW_ENABLED ?? 'false';
   if (!['true', 'false'].includes(String(preview)))
     throw new Error('AI_PREVIEW_ENABLED must be true or false');
-  const provider = env.AI_PROVIDER ?? 'mock';
-  if (provider !== 'mock')
-    throw new Error('Only AI_PROVIDER=mock is supported during Avance 1');
+  if (env.NODE_ENV === 'production' && String(preview) === 'true')
+    throw new Error('AI_PREVIEW_ENABLED must be false in production');
+  const production = env.NODE_ENV === 'production';
+  const configuredProvider =
+    env.AI_PROVIDER ?? (production ? 'disabled' : 'mock');
+  if (
+    configuredProvider !== 'disabled' &&
+    configuredProvider !== 'mock' &&
+    configuredProvider !== 'groq'
+  )
+    throw new Error('Invalid AI_PROVIDER');
+  // Existing Render configuration stays inert until a reviewed activation.
+  const provider =
+    production && configuredProvider === 'mock'
+      ? 'disabled'
+      : configuredProvider;
+  const model = env.AI_MODEL ?? GROQ_MODEL;
+  const groqRpm = Number(env.AI_GROQ_RPM ?? 1);
+  const groqRpd = Number(env.AI_GROQ_RPD ?? 25);
+  if (provider === 'groq') {
+    if (model !== GROQ_MODEL) throw new Error('Invalid AI_MODEL for Groq');
+    if (typeof env.AI_API_KEY !== 'string' || !/^\S+$/.test(env.AI_API_KEY))
+      throw new Error('Missing or invalid AI_API_KEY');
+    if (!Number.isInteger(groqRpm) || groqRpm < 1 || groqRpm > 30)
+      throw new Error('AI_GROQ_RPM must be between 1 and 30');
+    if (!Number.isInteger(groqRpd) || groqRpd < 1 || groqRpd > 990)
+      throw new Error('AI_GROQ_RPD must be between 1 and 990');
+  }
   return {
     ...env,
     PORT: port,
     AI_PREVIEW_ENABLED: String(preview) === 'true',
     AI_PROVIDER: provider,
+    AI_MODEL: model,
+    AI_GROQ_RPM: groqRpm,
+    AI_GROQ_RPD: groqRpd,
   };
 }

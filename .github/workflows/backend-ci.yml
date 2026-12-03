@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16-bookworm
+        image: postgres:18-bookworm
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -38,9 +38,24 @@ jobs:
       - run: echo "JWT_SECRET=$(openssl rand -hex 48)" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run prisma:generate
+      - run: npx prisma validate
       - run: npm run migrate:deploy
       - run: npm run lint
       - run: npm test
       - run: npm run test:e2e
       - run: npm run build
+      - run: npm run audit:gate
       - run: docker build -t neuroconnect-backend:ci .
+      - name: Start Docker image against CI PostgreSQL
+        run: |
+          docker run -d --name neuroconnect-backend-ci --network host \
+            -e DATABASE_URL -e JWT_SECRET -e JWT_EXPIRES_IN -e CORS_ORIGINS \
+            -e AI_PROVIDER=disabled neuroconnect-backend:ci
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 2 \
+            http://localhost:3000/api/v1/health/ready
+      - name: Remove CI container
+        if: always()
+        run: |
+          if docker inspect neuroconnect-backend-ci >/dev/null 2>&1; then
+            docker rm -f neuroconnect-backend-ci
+          fi

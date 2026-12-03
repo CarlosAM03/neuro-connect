@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   Module,
   Param,
@@ -27,6 +28,7 @@ import {
 } from '../analytics/analytics.dto';
 import { CheckInCompletion } from '@prisma/client';
 import { SupportAccessService } from './support-access.service';
+import { SummaryReadResponse } from '../ai/summary-read.dto';
 import { SupportNetworkService } from './support-network.service';
 import {
   CreateSupportDto,
@@ -161,16 +163,27 @@ class SupportNetworkController {
     return this.network.progress(u.id, owner, goal);
   }
   @Get('owners/:ownerId/summaries')
+  @Header('Cache-Control', 'no-store')
   @ApiOkResponse({
     description:
-      'VIEW_SUMMARIES; empty collection until productive AI summaries are implemented.',
-    schema: { type: 'array', items: { type: 'object' } },
+      'VIEW_SUMMARIES; only COMPLETED summaries, no snapshots or provider internals.',
+    type: [SummaryReadResponse],
   })
   summaries(
     @CurrentUser() u: SafeUser,
     @Param('ownerId', ParseUUIDPipe) owner: string,
   ) {
     return this.network.summaries(u.id, owner);
+  }
+  @Get('owners/:ownerId/summaries/:summaryId')
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: SummaryReadResponse })
+  summary(
+    @CurrentUser() u: SafeUser,
+    @Param('ownerId', ParseUUIDPipe) owner: string,
+    @Param('summaryId', ParseUUIDPipe) id: string,
+  ) {
+    return this.network.summary(u.id, owner, id);
   }
 }
 @Module({

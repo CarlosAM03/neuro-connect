@@ -3,6 +3,8 @@
 
 > Plataforma Inteligente para el Seguimiento de Objetivos y Gestión de Redes de Apoyo en Personas Neurodivergentes.
 
+El candidato de cierre del 2 de diciembre de 2026 se limita a Web y usa PostgreSQL 18 según los ADR-009/010. El estado de aceptación, las pruebas y los pasos de operación están en el [harness de cierre Web](harness/codex/FINAL_WEB_V1/MATRIZ_ALCANCE.md).
+
 [![Status](https://img.shields.io/badge/status-en%20desarrollo-orange)](#estado-del-proyecto)
 [![Target](https://img.shields.io/badge/target-v1.0.0-blue)](#roadmap-v100)
 [![Architecture](https://img.shields.io/badge/backend-NestJS-red)](#stack-tecnológico)
@@ -1101,6 +1103,23 @@ docker build -t neuroconnect-frontend:local ./app
 E2E utiliza PostgreSQL real y una base separada cuyo nombre termina en `_test`. `setup-test.cjs` prepara esa base. El smoke requiere backend escuchando en 3000 y `backend/.env` configurado; verifica MVP-0 y Analytics con dos cuentas sintéticas y elimina únicamente sus datos. No imprime tokens ni contraseñas. Para verificar tendencias, estados históricos y métricas del seed: desde `backend`, `npm run smoke:seed` después de ejecutar el seed. `npm run smoke:migrations` aplica la cadena completa y seed dos veces en una DB temporal nueva con sufijo `_test`, valida que no se dupliquen eventos y limpia solo esa DB. Requiere `TEST_DATABASE_URL` y `SEED_PASSWORD` locales.
 
 ## Artefactos productivos
+
+La beta pre-IA añade en Perfil **Mis resúmenes** y, con permiso, lecturas de
+resúmenes compartidos. Sin proveedor real, la generación permanece indisponible
+(POST `/api/v1/ai/summaries` devuelve 503 sin persistir). Historial/detalle solo
+leen registros existentes; soporte solo ve COMPLETED y nunca inputSnapshot.
+No se cargan resúmenes simulados en producto. Producción rechaza AI Preview activo.
+
+Operación manual conforme ADR-007, sin despliegue automático:
+[deploy](docs/operations/DEPLOYMENT-RUNBOOK.md),
+[backup/restore](docs/operations/BACKUP-RESTORE-RUNBOOK.md),
+[incidentes](docs/operations/INCIDENT-RUNBOOK.md),
+[release](docs/operations/RELEASE-RUNBOOK.md),
+[Android/iOS y accesibilidad](docs/operations/CLIENT-PLATFORMS.md),
+[auditoría de dependencias](docs/security/DEPENDENCY_AUDIT_PREIA.md).
+Ensayo local de recuperación: `node infra/backup-restore-smoke.cjs` tras configurar
+TEST_DATABASE_URL local y levantar PostgreSQL. El workflow `release-check.yml` es
+manual y solo verifica; no publica, no despliega ni crea releases.
 
 `backend/Dockerfile` produce NestJS/Prisma sin devDependencies y ejecuta como usuario node. `app/Dockerfile` compila Flutter Web y sirve assets mediante Nginx sin root, con fallback SPA y healthcheck. Los artefactos son independientes.
 

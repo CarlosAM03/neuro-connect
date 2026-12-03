@@ -24,4 +24,4 @@ COPY --chown=node:node test/smoke.cjs ./scripts/smoke.cjs
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=20s --timeout=5s CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-CMD ["node", "dist/main.js"]
+CMD ["sh", "-c", "npm run migrate:deploy && exec node dist/main.js"]
