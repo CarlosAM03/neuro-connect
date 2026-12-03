@@ -46,7 +46,8 @@ class _SummariesPageState extends ConsumerState<SummariesPage> {
           title: const Text('Generar resumen con IA'),
           content: const Text(
             'Confirma que tus objetivos y seguimientos son ficticios. '
-            'Groq recibirá métricas de seguimiento para redactar el resumen.',
+            'Si hay historial suficiente, Groq puede recibir métricas de seguimiento '
+            'para redactar el resumen.',
           ),
           actions: [
             TextButton(
@@ -200,9 +201,11 @@ class SummaryDetailPage extends ConsumerWidget {
                 Text(summaryStatus(item.status)),
                 const SizedBox(height: 16),
                 if (item.status == 'COMPLETED' && item.content != null) ...[
-                  const Text('Resumen generado por IA'),
+                  const Text('Reporte de seguimiento'),
                   SelectableText(item.content!),
-                ] else
+                ] else if (item.status == 'FAILED')
+                  const Text('Este intento no produjo un resumen utilizable.')
+                else
                   const Text(
                     'Este resumen todavía no tiene contenido disponible.',
                   ),

@@ -13,6 +13,7 @@ import 'widget_test.dart' show FixtureAdapter, MemoryStore, setup;
 class SummaryFixture extends FixtureAdapter {
   bool populated = false, denied = false;
   bool generationAvailable = false, generationFails = false;
+  bool rejectedContent = false;
   @override
   Future<ResponseBody> fetch(
     RequestOptions o,
@@ -23,10 +24,10 @@ class SummaryFixture extends FixtureAdapter {
     requests.add(o);
     final row = {
       'id': 'fixture',
-      'status': 'COMPLETED',
+      'status': rejectedContent ? 'FAILED' : 'COMPLETED',
       'periodStart': '2026-10-01T00:00:00Z',
       'periodEnd': '2026-10-29T00:00:00Z',
-      'content': 'SYNTHETIC TEST FIXTURE',
+      'content': rejectedContent ? null : 'SYNTHETIC TEST FIXTURE',
     };
     if (o.path.endsWith('/availability')) {
       return ResponseBody.fromString(
@@ -101,7 +102,9 @@ void main() {
     c.read(routerProvider).go('/summaries');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Generar resumen'));
+    await tester.tap(find.text('Generar resumen'));
     await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
     expect(
@@ -124,6 +127,31 @@ void main() {
     );
     expect(generation, hasLength(2));
     expect(generation.last.data, contains('syntheticDataConfirmed'));
+  });
+  testWidgets('shows a rejected attempt without disabling generation', (
+    tester,
+  ) async {
+    final adapter = SummaryFixture()
+      ..generationAvailable = true
+      ..rejectedContent = true;
+    final c = setup(MemoryStore()..token = 'test-token', adapter);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: c, child: const NeuroConnectApp()),
+    );
+    await tester.pumpAndSettle();
+    c.read(routerProvider).go('/summaries');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Generar resumen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirmar y generar'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Este intento no produjo un resumen utilizable.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Volver a resúmenes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Generar resumen'), findsOneWidget);
   });
   testWidgets(
     'delegated detail is reauthorized after refresh and removes stale content',
