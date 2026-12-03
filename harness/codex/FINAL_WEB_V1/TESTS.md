@@ -1,6 +1,21 @@
 # Pruebas reproducibles del cierre Web
 
-## Continuación de Groq desde 91eb512
+## Contrato S04 desde de828ee9
+
+| Comprobación | Resultado |
+|---|---|
+| Seis HTTP 200 simulados sobre el contrato anterior | PASS de reproducción. Dos frases naturales verdaderas del 75 % y una cifra inventada recibieron la misma causa |
+| `npm test -- --runTestsByPath src/ai/groq-ai.provider.spec.ts --silent` | 33/33. S04, referencias oficiales, fechas, duración, incoherencia de tendencias, JSON inválido, cuerpo excluido de telemetría, cuotas y límite con 20 objetivos |
+| `npm test -- --runTestsByPath test/benchmark-groq.spec.ts --silent` | 6/6. Transporte simulado en proceso hijo. Un intento S04, regla y contenido redactado en modo diagnóstico, bloqueo sin autorización, sin reserva, en producción y al combinar el diagnóstico con `--full` |
+| `npm run lint`, `npx tsc --noEmit`, `npm run build`, `npx prisma validate`, `npm run audit:gate` | PASS. El gate de seguridad conserva DEC-001 |
+| `npm test -- --silent` | 113/113 en 8 suites |
+| `npm run test:e2e` contra `neuroconnect_s04_contract_test` | 81/81 en 5 suites y cuatro migraciones. Disponibilidad, persistencia, permisos, revocación, reutilización, historial insuficiente y cuotas |
+| Flutter Web `flutter analyze --no-pub` y `flutter test --no-pub` | Análisis limpio y 35/35 pruebas |
+| `npx tsx test/benchmark-groq.ts --plan-s04` | Solo S04, 2 977 tokens estimados y reserva de 10 solicitudes y 60 000 tokens diarios. Sin red |
+
+Los checks remotos se consultan por SHA en el [PR #8](https://github.com/CarlosAM03/neuro-connect/pull/8/checks). La muestra de una llamada sigue pendiente de autorización. La corrección no consumió cuota real. [Diagnóstico P0 y criterio S04](S04_CONTRATO.md)
+
+## Evidencia histórica del candidato de828ee9
 
 | Comprobación | Resultado |
 |---|---|

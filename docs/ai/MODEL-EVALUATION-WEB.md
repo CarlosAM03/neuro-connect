@@ -33,11 +33,15 @@ La ponderación de ADR-005 se conserva antes de conocer resultados.
 
 **Primer benchmark live FAIL.** El responsable informó 30 HTTP 200, 3 aceptados, 27 rechazados y unos 12 800 tokens. Los 398 ms p50 y 465 ms p95 corresponden a las tres respuestas aceptadas. El falso positivo por cifras fue reproducido con HTTP local simulado. [Diagnóstico y restricciones](../../harness/codex/FINAL_WEB_V1/CONTINUACION_GROQ.md).
 
-### Ejecución posterior a autorización
+### Siguiente prueba autorizable
+
+La muestra real de v2 se detuvo en S04 tras un HTTP 200 rechazado. Usó 606 tokens. Para el contrato v3, la única prueba propuesta es `npx tsx test/benchmark-groq.ts --s04 --diagnostic` con `GROQ_S04_AUTHORIZED=true` y el saldo efectivo confirmado. `--plan-s04` estima solo ese caso sin consumir cuota. [Detalle, requisitos y resultado anterior](../../harness/codex/FINAL_WEB_V1/S04_CONTRATO.md)
+
+### Otros modos sujetos a autorización separada
 
 - `npx tsx test/benchmark-groq.ts --plan` estima ambos modos localmente sin credencial ni red. Suma los tokens estimados del cuerpo, hasta 500 tokens de completado por caso y margen del protocolo. La reserva operativa es 10 solicitudes y 60 000 tokens diarios.
 - `npx tsx test/benchmark-groq.ts --sample` requiere `GROQ_SAMPLE_AUTHORIZED=true`. Selecciona S04, S09 y S12 y termina ante el primer fallo. Cada caso realiza como máximo una llamada, con 60 s de separación si continúa.
 - `npx tsx test/benchmark-groq.ts --full` requiere aprobación separada y `GROQ_FULL_AUTHORIZED=true`. Usa los 30 escenarios con el mismo tope por caso y pausa. Detiene el envío ante 429 o pausa local. El runner prueba el transporte y el contrato del proveedor incluso con datos insuficientes; el flujo del producto en ese caso es determinista y no consume cuota.
 - Ambos modos con red requieren `GROQ_FREE_CONFIRMED=true`, `AI_API_KEY` inyectada por un canal seguro y saldos efectivos en `GROQ_PRECHECK_REMAINING_REQUESTS` y `GROQ_PRECHECK_REMAINING_DAILY_TOKENS`. Verificar en el panel el límite efectivo y restar el uso del periodo antes de indicar el saldo. Ejecutar en una ventana sin otras cargas de Groq. [Cuotas y cabeceras de Groq](https://console.groq.com/docs/rate-limits)
 
-El JSONL registra códigos de causa para rechazos, latencias de todas las solicitudes despachadas y métricas separadas de las aceptadas. Conserva texto exclusivamente de las respuestas sintéticas aceptadas. Separar la revisión ciega de la salida identificada por modelo y registrar si faltan datos de uso. El candidato corregido permanece `EXTERNAL_BLOCKED` para prueba real hasta la autorización correspondiente.
+El JSONL ordinario registra códigos de causa, latencias de todas las solicitudes despachadas y métricas separadas de las aceptadas. Solo incluye texto de respuestas sintéticas aceptadas. El modo optativo de S04 muestra el rechazo por stderr en la sesión local. Separar la revisión ciega de la salida identificada por modelo y registrar si faltan datos de uso. El candidato permanece `EXTERNAL_BLOCKED` para prueba real hasta la autorización correspondiente.

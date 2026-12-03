@@ -4,9 +4,9 @@ Estados de evidencia para la rama candidata. La evidencia C2 y la beta pública 
 
 | Gate | Estado | Evidencia y pendiente |
 |---|---|---|
-| G0 | PASS | Base remota `0176812` y candidato de partida `91eb512` verificados. Se conserva el PR #8, C2, ADR-009/010 y las migraciones |
+| G0 | PASS | Base `0176812` y candidato de partida `de828ee9` verificados. Se conserva el PR #8, C2, ADR-009/010 y las migraciones |
 | G1 | PASS técnico condicionado | Suites locales verdes. Aviso nuevo de `cross-spawn` corregido con 7.1.0. El gate reconoce exclusivamente DEC-001. Revisión humana pendiente para publicación |
-| G2 | FAIL histórico / EXTERNAL_BLOCKED candidato | Primera corrida 3/30 aceptadas. Regresión del falso positivo simulada. Próxima muestra y benchmark completo requieren autorizaciones separadas |
+| G2 | FAIL histórico / EXTERNAL_BLOCKED candidato | Primera corrida 3/30 aceptadas. S04 en v2 falló con HTTP 200 y 606 tokens, con dos casos omitidos. Contrato v3 probado con mocks. Se requiere autorización para una sola llamada S04 |
 | G3 | PASS aislado / EXTERNAL_BLOCKED real | POST autenticado para cuentas anteriores y posteriores a la habilitación. Persistencia, rechazo seguro, reporte determinista, reutilización y límites compartidos probados localmente |
 | G4 | PASS local | Flutter ofrece generación por cuenta habilitada y lectura de propietario/acompañante. Validación pública pendiente |
 | G5 | PASS aislado | Fixtures A, B y C con permisos, expiración, revocación y auditoría. Ver pruebas |

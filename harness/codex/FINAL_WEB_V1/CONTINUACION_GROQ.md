@@ -1,5 +1,7 @@
 # Continuación del PR #8
 
+Este documento conserva el estado del contrato v2. El resultado posterior del intento S04 y el contrato actual constan en [Diagnóstico S04](S04_CONTRATO.md).
+
 ## Primer benchmark real
 
 El responsable informó 30 respuestas HTTP 200 de GPT-OSS 20B en Groq Free, sin facturación y con Zero Data Retention global habilitado. Se utilizaron exclusivamente fixtures sintéticos. Groq consumió aproximadamente 12 800 tokens, aunque la aplicación solo aceptó 3 respuestas (S01, S02 y S16). El p50 de 398 ms y p95 de 465 ms describen únicamente esas tres. El resultado fue **FAIL**. El proceso TypeScript se ejecutó sin Docker, PostgreSQL ni NestJS.
